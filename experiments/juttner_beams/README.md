@@ -37,6 +37,11 @@ temperature, and Lawson stalled at a step-dependent "equilibrium" with Q(f, f) =
 Added `scheme='etd'` (ETDRK4, Cox and Matthews 2002, with the contour coefficients of Kassam and Trefethen 2005): the same exact linear part,
 and fixed points exactly those of the ODE. It agrees with a finely stepped Lawson run to 1e-12 during the relaxation.
 
+**Summary figures** (`summary.py [mild|separated|symmetric]` -> `<case>_summary.png`): f relaxing in the (p_x, p_z) plane,
+mass, momentum and energy against their closed-form values (1e-14, constant in time), and the relative entropy H[f | J_eq] to the drifting
+Jüttner, which decreases at every step to its floor (3e-13 mild, 2e-15 separated; at the floor it moves by rounding). Since log(J_eq / J)
+is a combination of 1, gamma and p_z, H[f | J_eq] = H[f | J] - H[J_eq | J] exactly (checked: 0.1192 both ways, mild).
+
 ## Mild: u = 0.5, theta_b = 0.6 (`mild_*.png`)
 
 Overlapping beams (one lopsided hump). End state: drifting Jüttner, U = 0.17168, theta = 0.73296.
@@ -65,6 +70,22 @@ The end state still converges spectrally, but f0 itself is resolved only to 1-9%
 of the mass), and the runs at 144 and 224 functions differ by up to 2e-2 during the relaxation. H[f | J] falls from 0.79 to 0.1409 (its
 value at the drifting Jüttner); at 224 functions it rises once, by 3e-4 at t = 0.02, while f still has its negative parts (the grid H
 leaves them out, and the scheme does not promise an entropy inequality). Conservation is as in the mild case: exact.
+
+## Symmetric: the same humps, equal weights, basis at theta_eq (`symmetric_*.png`)
+
+f0 = 0.5 J(+1) + 0.5 J(−1) at theta_b = 0.4: the humps of the separated case, but no momentum. The end state is the Jüttner at rest at
+theta_eq = 0.80482 (from the energy), and the basis is centred there: the end state is the weight itself, a single coefficient, and an
+exact fixed point (Q(J, J) = 0 to rounding). So nothing but time limits the approach, as for round data: at t = 100 the distance to it is
+3.4e-12 for every size, and H[f | J] = 6e-24, still falling along a straight line. Odd l stay at 1e-17 (mirror symmetry).
+
+| K+1, L | functions | tensor | f0 resolved to | ‖f − J‖/‖J‖ at t = 100 | negative mass |
+|---|---|---|---|---|---|
+| 10, 8 | 80 | 8 s | 9e-2 | 3.4e-12 | 9e-3 |
+| 12, 12 | 144 | 74 s | 3e-2 | 3.4e-12 | 3e-3 |
+| 14, 16 | 224 | 219 s | 1e-2 | 3.4e-12 | 2e-3 |
+
+Mass and energy match the closed form to 4e-14, momentum is 2e-17 (exact: 0), all constant in time. H[f | J] rises twice, by 1e-3
+relative at t = 0.01 and 0.1, while f still has its negative parts (up to 1e-3 of the mass then); afterwards it only decreases.
 
 ## Next
 
