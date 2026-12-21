@@ -4,6 +4,12 @@ A spectral discretization of the relativistic (and non-relativistic) Landau coll
 operator, using a Petrov-Galerkin method with spherically-defined basis functions
 (a generalized-Laguerre radial part times real spherical harmonics).
 
+## The Jüttner basis (`juttner/`, started 2026-12-20)
+
+A second, self-contained code: the same Petrov-Galerkin scheme with the Jüttner equilibrium as the weight and polynomials in gamma as the
+radial functions, so that mass, momentum and energy are conserved exactly with the true kernel. Round data (l = 0) only, so far. It does
+not use `src/`. Experiment: `experiments/juttner_relaxation/` (README there). Proposal and literature: `docs/juttner_proposal.md`.
+
 ## Pipeline
 
 The computation is a sequence of stages, each passing data to the next via pickle files:

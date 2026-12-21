@@ -21,6 +21,14 @@ Key sections to cite when verifying code against the math:
 - **Collision kernel** — Sec. 2: scalar field Λ (Eq. 9), tensor field 𝕊 (Eq. 10), relativistic energy and gradient; discrete-energy "conservative" kernel Sec. 5.2 (Eqs. 35–37).
 - **Sparsity / conservation** — Sec. 7: directional rule (`cai`, Sec. 7.2), anisotropic rule (`andrea`, Sec. 7.3); mass/momentum conservation Prop. 1 (Sec. 5.1).
 
+## The Jüttner basis (`juttner/`)
+
+A separate, self-contained package (added 2026-12-20, moved from `coulomb_landau` the same day): weight = Jüttner exp(-gamma/theta),
+test functions = polynomials in gamma (built by Lanczos from a Gauss-Laguerre rule), round data only so far. It does not import `src/`
+and `src/` does not import it; keep it that way. It imports nothing from `coulomb_landau` either: the Coulomb check reads
+`experiments/juttner_relaxation/coulomb_rates_n12.csv`. Scripts run from any folder (`python3 experiments/juttner_relaxation/run.py`).
+Status, checks and literature: `experiments/juttner_relaxation/README.md` and `docs/juttner_proposal.md`.
+
 ## Running things
 
 There is no build system, test runner, or dependency manifest. Each script is run directly with Python and most do their real work in a `main()` / `if __name__ == "__main__"` block.

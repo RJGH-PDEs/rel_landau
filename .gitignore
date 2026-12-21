@@ -24,3 +24,6 @@
 /plot/coeff/
 /plot/figures/
 /plot/__pycache__/
+
+# juttner
+/juttner/__pycache__/
