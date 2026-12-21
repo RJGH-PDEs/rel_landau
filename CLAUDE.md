@@ -24,7 +24,11 @@ Key sections to cite when verifying code against the math:
 ## The Jüttner basis (`juttner/`)
 
 A separate, self-contained package (added 2026-12-20, moved from `coulomb_landau` the same day): weight = Jüttner exp(-gamma/theta),
-test functions = polynomials in gamma (built by Lanczos from a Gauss-Laguerre rule), round data only so far. It does not import `src/`
+test functions = polynomials in gamma (built by Lanczos from a Gauss-Laguerre rule). `juttner/round.py`: round data (l = 0);
+`juttner/axisym.py`: axisymmetric data (m = 0, any l; test functions P_k^(l)(gamma) |p|^l Y_l, so 1, gamma and p_z are test functions),
+experiment `experiments/juttner_beams/`. `axisym.py` assembles in parallel with spawned processes: scripts that build it need an
+`if __name__ == '__main__':` guard. When the end state is not the basis weight w (drift, other temperature), evolve with
+`scheme='etd'`: the default Lawson stepper does not keep fixed points (an error ~ (lambda h)^k in the end state). It does not import `src/`
 and `src/` does not import it; keep it that way. It imports nothing from `coulomb_landau` either: the Coulomb check reads
 `experiments/juttner_relaxation/coulomb_rates_n12.csv`. Scripts run from any folder (`python3 experiments/juttner_relaxation/run.py`).
 Status, checks and literature: `experiments/juttner_relaxation/README.md` and `docs/juttner_proposal.md`.
