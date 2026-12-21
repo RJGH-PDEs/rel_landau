@@ -28,8 +28,10 @@ test functions = polynomials in gamma (built by Lanczos from a Gauss-Laguerre ru
 `juttner/axisym.py`: axisymmetric data (m = 0, any l; test functions P_k^(l)(gamma) |p|^l Y_l, so 1, gamma and p_z are test functions),
 experiment `experiments/juttner_beams/`; `juttner/full.py`: general 3D data (all l, m), stored as A (from the m = 0 tensor of
 `axisym.py`) times Gaunt coefficients G (Coulomb paper Sec. 2.4), coefficients f[k, l² + l + m], experiment `experiments/juttner_blobs/`
-(four blobs, `checks.py` for the operator checks). `axisym.py` assembles in parallel with spawned processes: scripts that build it need an
-`if __name__ == '__main__':` guard. When the end state is not the basis weight w (drift, other temperature), evolve with
+(four blobs, `checks.py` for the operator checks). The m = 0 tensor is built by `juttner/layers.py` (default, `builder='layers'`): the
+Coulomb paper's vector-spherical-harmonic assembly with the kernel's coefficients as 1D integrals (relativistic: the X_nu fields enter,
+unlike Coulomb); one process, N = (K+1)(L+1) = 768 in ~3.5 min and ~4 GB. `builder='quadrature'` (all angles, parallel with spawned
+processes: scripts need an `if __name__ == '__main__':` guard) is the independent check; the two agree to ~1e-14. When the end state is not the basis weight w (drift, other temperature), evolve with
 `scheme='etd'`: the default Lawson stepper does not keep fixed points (an error ~ (lambda h)^k in the end state). It does not import `src/`
 and `src/` does not import it; keep it that way. It imports nothing from `coulomb_landau` either: the Coulomb check reads
 `experiments/juttner_relaxation/coulomb_rates_n12.csv`. Scripts run from any folder (`python3 experiments/juttner_relaxation/run.py`).

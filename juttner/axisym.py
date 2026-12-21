@@ -38,10 +38,13 @@ def legendre(L, mu):
 
 class AxisymOperator:
     """Q for axisymmetric data, the interface of juttner/round.py's RoundOperator: coefficients f[..., k, l], k < n, l < L.
-    n_x: radial nodes (p, and each side of q); n_t: nodes in mu_p; n_c: in s; n_b: in beta. The radial nodes of p are shared among
-    `workers` processes (default: all cores). assemble = False builds the basis only."""
+    n_x: radial nodes (p, and each side of q); n_t: nodes in mu_p; n_c: in s; n_b: in beta. assemble = False builds the basis only.
+    builder: 'layers' (default) computes the angular integrals with vector spherical harmonics (juttner/layers.py: 1D integrals in s,
+    fast, one process); 'quadrature' integrates over all the angles (_assemble below: the independent check, parallel over
+    `workers` processes, default all cores within half the memory). n_t, n_b and workers are for 'quadrature' only."""
 
-    def __init__(self, n, L, theta=1., n_x=None, n_t=None, n_c=81, n_b=None, n_mu=600, workers=None, verbose=False, assemble=True):
+    def __init__(self, n, L, theta=1., n_x=None, n_t=None, n_c=81, n_b=None, n_mu=600, workers=None, verbose=False, assemble=True,
+                 builder='layers'):
         self.n, self.L, self.theta, self.degrees = n, L, theta, np.arange(L)
         self.energy = e = Energy('relativistic', theta)
         x, wx = roots_genlaguerre(n_mu, .5); m = wx * e.jacobian(x); r = e.r(x)
@@ -50,15 +53,19 @@ class AxisymOperator:
         for l in range(L):
             ml = m0 * r**(2 * l); self.rec.append(orthonormal(x, ml / ml.sum(), n - 1)); self.scale[l] = 1 / np.sqrt(ml.sum())
         self.invariants = [self.flat(0, 0), self.flat(1, 0), self.flat(0, 1)] if L > 1 else [0, 1]
-        if assemble:                                                        # before the grid: the workers get a copy of self
+        if assemble and builder == 'layers':
+            from juttner.layers import assemble as by_layers
+            self.T = by_layers(self, n_x or n + 36, n_c)
+        elif assemble:                                                      # before the grid: the workers get a copy of self
             self.T = self._assemble(n_x or n + 36, n_t or 2 * L + 6, n_c, n_b or 2 * L + 10, workers, verbose)
         self.grid = Grid(self, x, m0)
         if not assemble:                                                    # the basis only (to evaluate saved coefficients)
             return
-        zero = self.invariants
-        self.residual = abs(self.T[zero]).max() / abs(self.T).max()       # rows of 1, gamma, p_z before they are set to 0
-        self.T[zero] = 0
-        self.T = (self.T + self.T.transpose(0, 2, 1)) / 2
+        zero, T = self.invariants, self.T                                   # in place: T can be most of the memory
+        self.residual = abs(T[zero]).max() / max(T.max(), -T.min())        # rows of 1, gamma, p_z before they are set to 0
+        T[zero] = 0
+        for i in range(len(T)):                                             # T = (T + T^(s <-> r)) / 2
+            T[i] += T[i].T.copy(); T[i] /= 2
         self.Q = self.T.reshape(n, L, n, L, n, L)
 
     def flat(self, k, l):

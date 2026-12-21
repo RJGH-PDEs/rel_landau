@@ -1,0 +1,172 @@
+"""The m = 0 tensor of juttner/axisym.py, built with vector spherical harmonics instead of a quadrature in all the angles.
+
+The method is that of the Coulomb paper (coulomb_landau/paper, Sec. "The quadrature" and its appendix; code coulomb_landau/landau/full.py),
+which this file follows and does not import. Only one step changes.
+
+For radii r_p, r_q fixed, the map  sigma(e') -> L[sigma](e) = int_S Phi(r_p e, r_q e') sigma(e') de'  commutes with rotations, because
+Phi(Rp, Rq) = R Phi(p, q) R^T. So it maps the vector spherical harmonics of degree nu to themselves:
+    L[V_nu] = vV V_nu + vW W_nu,   L[W_nu] = wV V_nu + wW W_nu,   L[X_nu] = xX X_nu,
+    V = grad_S Y - (nu + 1) Y e,  W = grad_S Y + nu Y e,  X = e x grad_S Y
+(V, W and X have opposite parity, and Phi(-p, -q) = Phi(p, q), so X does not mix with V, W). For the Coulomb kernel the coefficients
+are known in closed form (powers of r_p / r_q), and xX = 0, so the Coulomb code has no X. Here xX != 0, and X enters through the
+x component of J_q: sigma_x has a part on the X built from sin(phi) harmonics. Here they are 1D integrals: L[.] is evaluated at the north pole on
+m = 0 fields (radial part) and on m = 1 fields (tangential part), so the integral over e' is one in s = 1 - e_z.e' (tanh-sinh, for the
+singularity at p = q) and a trapezoid rule in the azimuth, which is exact (low trigonometric degree). Cost: one pass over the
+radial pairs (r_p, r_q) and the degrees nu, instead of the angles of p and q for every pair of degrees.
+
+The rest is the Coulomb paper's assembly: J = J_p - J_q, J_p in closed form with the Gaunt integrals G0 = int Y_i Y_s Y_r and
+G1 = int Y_s grad_S Y_i . grad_S Y_r; J_q through the coefficients of sigma_j = d_j phi_i F_r on V_nu, W_nu; then the radial sums.
+Radial nodes and basis are those of juttner/axisym.py (x_p by Gauss-Laguerre, x_q split at x_p)."""
+import numpy as np
+from numpy.polynomial.legendre import leggauss
+
+from juttner.round import roots_genlaguerre, roots_laguerre, tanh_sinh
+
+
+def legendre_all(N, z):
+    """P_nu, P_nu', P_nu'' for nu < N at z (any |z| <= 1, no division by 1 - z^2)."""
+    P, D, DD = (np.zeros((N,) + np.shape(z)) for _ in range(3)); P[0] = 1
+    if N > 1:
+        P[1], D[1] = z, 1
+    for n in range(1, N - 1):
+        P[n + 1] = ((2 * n + 1) * z * P[n] - n * P[n - 1]) / (n + 1)
+        D[n + 1] = D[n - 1] + (2 * n + 1) * P[n]
+        DD[n + 1] = DD[n - 1] + (2 * n + 1) * D[n]
+    return P, D, DD
+
+
+class Sphere:
+    """Integrals over the sphere for m = 0, with Y_l = sqrt(2l + 1) P_l (the harmonics of juttner/axisym.py). After the class Angular of
+    coulomb_landau/landau/full.py."""
+
+    def __init__(self, L, M=8):
+        x, w = leggauss(2 * L + 4); ph = 2 * np.pi * np.arange(M) / M
+        z, ph = np.repeat(x, M), np.tile(ph, len(x)); s = np.sqrt(1 - z * z)
+        self.w = np.repeat(w, M) * 2 * np.pi / M
+        e = np.stack([s * np.cos(ph), s * np.sin(ph), z], -1)
+        that = np.stack([z * np.cos(ph), z * np.sin(ph), -s], -1)
+        phat = np.stack([-np.sin(ph), np.cos(ph), 0 * ph], -1)
+        N = self.N = 2 * L + 2                                  # VSH degrees 0 .. N-1
+        P, dP, ddP = legendre_all(N + 1, z)
+        c = np.sqrt(2 * np.arange(L) + 1)[:, None]
+        self.Y = c * P[:L]
+        self.grad = (-s * c * dP[:L])[..., None] * that          # surface gradient
+        self.e = e
+        self.V, self.W, self.nV, self.nW = [], [], [], []
+        nu = np.arange(N)[:, None, None]
+        for y, g in ((P[:N], (-s * dP[:N])[..., None] * that),                                    # azimuthal part 1 (z component)
+                     (s * dP[:N] * np.cos(ph), ((z * dP[:N] - s * s * ddP[:N]) * np.cos(ph))[..., None] * that
+                      - (dP[:N] * np.sin(ph))[..., None] * phat)):                                 # and cos(phi) (x component)
+            V, W = g - (nu + 1) * y[..., None] * e, g + nu * y[..., None] * e
+            nV, nW = (np.einsum('e,kei,kei->k', self.w, F, F) for F in (V, W))
+            self.V.append(V); self.W.append(W)
+            self.nV.append(np.where(nV > 1e-12, nV, np.inf)); self.nW.append(np.where(nW > 1e-12, nW, np.inf))
+        X = ((z * dP[:N] - s * s * ddP[:N]) * np.sin(ph))[..., None] * phat - (dP[:N] * np.cos(ph))[..., None] * that   # e x grad_S(sin(theta) P' sin(phi))
+        nX = np.einsum('e,kei,kei->k', self.w, X, X); self.X, self.nX = X, np.where(nX > 1e-12, nX, np.inf)
+        self.FX = np.einsum('e,le,ke->lk', self.w, self.Y, X[..., 0])
+        j = ((0, 2), (1, 0))                                    # (azimuthal part, Cartesian component)
+        self.FV = [np.einsum('e,le,ke->lk', self.w, self.Y, self.V[a][..., c_]) for a, c_ in j]
+        self.FW = [np.einsum('e,le,ke->lk', self.w, self.Y, self.W[a][..., c_]) for a, c_ in j]
+
+    def fields(self, li, lr):
+        """Coefficients of (grad phi_i)_j F_r on V_nu, W_nu: lists over j = z, x of [part of grad phi_i, part of F_r, nu]."""
+        xi = np.stack([self.Y[li][:, None] * self.e, self.grad[li]])
+        Ga = np.stack([self.Y[lr][:, None] * self.e, self.grad[lr]])
+        out = []
+        for a, c in ((0, 2), (1, 0)):
+            T = (self.w[:, None] * xi[:, None, :, c, None] * Ga[None]).reshape(4, -1)
+            out.append([(T @ F[a].reshape(self.N, -1).T / norm[a]).reshape(2, 2, -1)
+                        for F, norm in ((self.V, self.nV), (self.W, self.nW))])
+            if c == 0:                                          # x component: its part on X (sin type)
+                out[-1].append((T @ self.X.reshape(self.N, -1).T / self.nX).reshape(2, 2, -1))
+        return out
+
+
+def layer(rp, rq, N, n_c=81, M=8):
+    """vV, vW, wV, wW, xX [nu, pair] for the relativistic kernel at the radial pairs (rp, rq) (1D arrays of the same length), nu < N."""
+    s, ws = tanh_sinh(n_c); z, sn = 1 - s, np.sqrt(s * (2 - s))
+    b = 2 * np.pi * np.arange(M) / M; cb, sb = np.cos(b), np.sin(b); wang = ws[:, None] * np.full(M, 2 * np.pi / M)   # [c, b]
+    ep = np.stack(np.broadcast_arrays(sn[:, None] * cb, sn[:, None] * sb, z[:, None]), -1)                           # e' [c, b, 3]
+    th = np.stack(np.broadcast_arrays(z[:, None] * cb, z[:, None] * sb, -sn[:, None] + 0 * cb), -1)                  # theta hat
+    bh = np.stack(np.broadcast_arrays(-sb + 0 * sn[:, None], cb + 0 * sn[:, None], 0 * sn[:, None] + 0 * cb), -1)   # azimuth hat
+    P, D, DD = legendre_all(N, z)                                                                                     # [nu, c]
+    nu = np.arange(N)[:, None, None, None]
+    g0 = (-sn * D)[:, :, None, None] * th[None]                                     # grad_S P_nu(z), m = 0      [nu, c, b, 3]
+    y0 = P[:, :, None, None] + 0 * cb[:, None]
+    g1 = ((z * D - sn * sn * DD)[:, :, None, None] * cb[:, None] * th[None]) - (D[:, :, None, None] * sb[:, None] * bh[None])
+    y1 = (sn * D)[:, :, None, None] * cb[:, None]                                   # Y = sin(theta) P_nu'(z) cos(beta), m = 1
+    x1 = ((z * D - sn * sn * DD)[:, :, None, None] * sb[:, None] * bh[None]) - (D[:, :, None, None] * cb[:, None] * th[None])
+    fields = [g0 - (nu + 1) * y0 * ep, g0 + nu * y0 * ep, g1 - (nu + 1) * y1 * ep, g1 + nu * y1 * ep, x1]   # V0, W0, V1, W1, X (sin type)
+
+    gp, gq = np.sqrt(1 + rp * rp), np.sqrt(1 + rq * rq)
+    R, Rq = rp[:, None, None], rq[:, None, None]
+    y = np.stack(np.broadcast_arrays(-Rq * sn[:, None] * cb, -Rq * sn[:, None] * sb, R - Rq * z[:, None]), -1)       # p - q, [pair, c, b, 3]
+    y2 = (R - Rq)**2 + 2 * R * Rq * s[:, None]
+    rho = (y2 + (R * Rq * sn[:, None])**2) / ((gp * gq)[:, None, None] + 1 + R * Rq * z[:, None]); tau = rho + 2      # without cancellation
+    lam = (rho + 1)**2 / (gp * gq)[:, None, None] / (rho * tau)**1.5 * wang                                      # with the weights
+    q = Rq[..., None] * ep[None]; pr = R[..., None]                                                                 # p = r_p e_z
+    # rows z and x of Phi: Phi_ck = Lambda [rho tau delta_ck - y_c y_k + rho (p_c q_k + q_c p_k)]
+    I = np.eye(3)
+    row = lambda c: lam[..., None] * ((rho * tau)[..., None] * I[c] - y[..., c:c + 1] * y
+                                      + rho[..., None] * ((pr * q if c == 2 else 0) + q[..., c:c + 1] * pr * I[2]))
+    Kz, Kx = row(2), row(0)                                                                                          # [pair, c, b, 3]
+    flat = lambda K: K.reshape(len(rp), -1)
+    t = [flat(K) @ F.reshape(N, -1).T for K, F in ((Kz, fields[0]), (Kz, fields[1]), (Kx, fields[2]), (Kx, fields[3]), (Kx, fields[4]))]
+    tV0, tW0, tV1, tW1, tX = (v.T for v in t)                                     # [nu, pair]
+    d1 = (np.arange(N) * (np.arange(N) + 1) / 2)[:, None]                                                           # P_nu'(1)
+    n_ = np.arange(N)[:, None]
+    out = []
+    for t0, t1 in ((tV0, tV1), (tW0, tW1)):
+        S = np.where(d1 > 0, t1 / np.where(d1 > 0, d1, 1), 0)                   # (V or W coefficient sum) from the tangential part
+        cW = (t0 + (n_ + 1) * S) / (2 * n_ + 1)                                  # -(nu + 1) cV + nu cW = t0,  cV + cW = S
+        cV = S - cW
+        out.append((cV, cW))
+    (vV, vW), (wV, wW) = out
+    xX = np.where(d1 > 0, -tX / np.where(d1 > 0, d1, 1), 0)                     # X(pole) = -P_nu'(1) e_x
+    vV[0], vW[0], wV[0], wW[0] = -tV0[0], 0, 0, 0                               # nu = 0: V_0 = -e, W_0 = 0 = X_0
+    return vV, vW, wV, wW, xX
+
+
+def assemble(X, n_x=None, n_c=81, M=8):
+    """The tensor T[i, s, r] (flat index k L + l) of juttner/axisym.py, by vector spherical harmonics. X: an AxisymOperator (its basis)."""
+    n, L, e = X.n, X.L, X.energy; n_x = n_x or n + 36
+    xp, wp = roots_genlaguerre(n_x, .5); wp = wp * e.jacobian(xp) / X.Z; rp_nodes = e.r(xp)
+    u, wu = leggauss(n_x); u, wu = (u + 1) / 2, wu / 2
+    yq, wy = roots_laguerre(n_x)
+    xq = np.concatenate([np.r_[a * u**2, a + yq] for a in xp]); rq = e.r(xq)
+    dxq = np.concatenate([np.r_[2 * a * u * wu * np.exp(-a * u**2), np.exp(-a) * wy] for a in xp])
+    wq = dxq * rq**2 * e.theta / e.slope(rq) / X.Z
+    rp = np.repeat(rp_nodes, 2 * n_x); Wt = np.repeat(wp, 2 * n_x) * wq             # w(p) r_p^2 dr_p w(q) r_q^2 dr_q at the pairs
+    N = 2 * L + 2
+    vV, vW, wV, wW, xX = (np.concatenate(v, 1) for v in zip(*[layer(rp[j:j + 2 * n_x], rq[j:j + 2 * n_x], N, n_c, M)
+                                                           for j in range(0, len(rp), 2 * n_x)]))
+    A, B, C, xr = X.radial(rp); Aq, Bq, Cq, xrq = X.radial(rq)                    # [l, k, pair]
+    ls_ = np.arange(L)[:, None, None]
+    dR_p, Rr_p = B + ls_ * C, C                                                     # R', R / r at p (R = A)
+    dR_q, Rr_q = Bq + ls_ * Cq, Cq
+    a_q, b_q = dR_q - Aq * xrq, Cq                                                  # F_r = a Y e + b grad_S Y  (trial gradient / w)
+    ang = Sphere(L, M)
+    T = np.zeros((n, L, n, L, n, L))                                                # [k_i, l_i, k_s, l_s, k_r, l_r]
+    for li in range(L):
+        for lr in range(L):
+            if not any((li + ls + lr) % 2 == 0 and abs(ls - lr) <= li <= ls + lr for ls in range(L)):
+                continue
+            a, b = a_q[lr], b_q[lr]
+            al, be = (lr * b - a) / (2 * lr + 1), ((lr + 1) * b + a) / (2 * lr + 1)
+            cV = al * vV[lr] + be * wV[lr]; cW = al * vW[lr] + be * wW[lr]
+            Cf = ang.fields(li, lr)
+            grad_dot = ang.w * np.einsum('ei,ei->e', ang.grad[li], ang.grad[lr])
+            for ls in range(L):
+                if not ((li + ls + lr) % 2 == 0 and abs(ls - lr) <= li <= ls + lr):
+                    continue
+                G0 = np.sum(ang.w * ang.Y[li] * ang.Y[ls] * ang.Y[lr]); G1 = np.sum(grad_dot * ang.Y[ls])
+                Tp = dR_p[li][:, None] * (G0 * (lr * cW - (lr + 1) * cV)) + Rr_p[li][:, None] * (G1 * (cV + cW))
+                S = 0
+                for (CV, CW, *CX), FV, FW, twice in zip(Cf, ang.FV, ang.FW, (1, 2)):   # y counts as x
+                    S = S + twice * ((CV * FV[ls]) @ vV + (CV * FW[ls]) @ vW + (CW * FV[ls]) @ wV + (CW * FW[ls]) @ wW)
+                    if CX:
+                        S = S + twice * ((CX[0] * ang.FX[ls]) @ xX)
+                for i_, test_part in enumerate((dR_q[li], Rr_q[li])):
+                    Tp = Tp - test_part[:, None] * (a * S[i_, 0] + b * S[i_, 1])
+                T[:, li, :, ls, :, lr] = (Tp @ (A[ls] * Wt).T).transpose(0, 2, 1)   # [k_i, k_s, k_r]
+    return T.reshape(n * L, n * L, n * L)
