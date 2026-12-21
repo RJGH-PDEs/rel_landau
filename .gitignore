@@ -28,3 +28,13 @@
 # juttner
 /juttner/__pycache__/
 /experiments/**/__pycache__/
+
+# latex build files (docs/juttner_note)
+/docs/juttner_note/*.aux
+/docs/juttner_note/*.bbl
+/docs/juttner_note/*.blg
+/docs/juttner_note/*.log
+/docs/juttner_note/*.out
+/docs/juttner_note/*.fls
+/docs/juttner_note/*.fdb_latexmk
+/docs/juttner_note/*.pdf

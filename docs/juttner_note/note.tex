@@ -1,0 +1,115 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath, amssymb, amsthm, mathtools}
+\usepackage{hyperref}
+\usepackage{cite}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\bp}{\mathbf{p}}
+\newcommand{\bq}{\mathbf{q}}
+\newcommand{\bu}{\mathbf{u}}
+\newcommand{\ep}{\gamma_p}
+\newcommand{\eq}{\gamma_q}
+\newcommand{\dd}{\,\mathrm{d}}
+\newcommand{\Id}{\mathrm{Id}}
+
+\newtheorem{prop}{Proposition}
+\theoremstyle{remark}
+\newtheorem{rem}{Remark}
+
+\title{A J\"uttner-weighted Petrov--Galerkin spectral method\\ for the relativistic Landau equation}
+\author{Rodrigo Jos\'e Gonz\'alez Hern\'andez\thanks{Oden Institute for Computational Engineering and Sciences, University of Texas at Austin, Austin, TX 78712, USA (rodrigogonzalez@utexas.edu).} \and Irene M. Gamba\thanks{Department of Mathematics and Oden Institute for Computational Engineering and Sciences, University of Texas at Austin, Austin, TX 78712, USA (gamba@math.utexas.edu).}}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We describe a Petrov--Galerkin spectral method for the spatially homogeneous, nonlinear relativistic Landau equation. Trial functions are a J\"uttner weight times polynomials in the particle energy $\gamma=\sqrt{1+|\bp|^2}$ times solid harmonics; test functions are the same without the weight. Writing the radial part in $\gamma$ rather than in $|\bp|$ makes $1$, $\bp$ and $\gamma$ test functions, so mass, momentum and energy are conserved exactly with the unmodified collision kernel, and it makes the J\"uttner equilibrium an exact steady state of the scheme. Quadrature and numerical experiments will be presented elsewhere.
+\end{abstract}
+
+\section{Introduction}
+
+Deterministic solvers for the relativistic Landau equation~\cite{beliaev1956relativistic} should conserve mass, momentum and energy and relax to the J\"uttner equilibrium. Conservative schemes exist on local discretisations~\cite{shiroto2019structure,hirvijoki2019conservative,daniel2020fully}. Hirvijoki and Adams observed~\cite{hirvijoki2017conservative} that exact energy conservation with a Galerkin method would require a new set of basis functions, because the relativistic energy is not a polynomial in the momentum.
+
+In a Petrov--Galerkin method in the spirit of Gamba and Rjasanow~\cite{Gamba_2018}, an invariant is conserved exactly if it is a test function. Earlier versions of our scheme used radial polynomials in $r=|\bp|$ with a Gaussian or exponential weight; then $\gamma$ is not a test function and the J\"uttner distribution is not in the trial space. Here the radial variable is the energy,
+\begin{equation}\label{eq:x}
+x = \frac{\gamma - 1}{\theta}, \qquad \gamma = \sqrt{1+r^2},
+\end{equation}
+for a temperature $\theta>0$, with the J\"uttner weight $e^{-x}$. Polynomials in the energy are the classical basis of the relativistic method of moments~\cite{denicol2012derivation,debrito2024method}, used there for Boltzmann-type collision terms.
+
+\section{The equation and its weak form}
+
+Units are $m=c=1$, and $\ep=\sqrt{1+|\bp|^2}$, $\eq=\sqrt{1+|\bq|^2}$. The equation is $\partial_t f = Q(f,f)$,
+\begin{equation}\label{eq:landau}
+Q(f,f)(\bp) = \nabla_p\cdot\int_{\R^3}\Phi(\bp,\bq)\big(f(\bq)\nabla_p f(\bp) - f(\bp)\nabla_q f(\bq)\big)\dd\bq ,
+\end{equation}
+with the kernel of Strain and Taskovi\'c~\cite{strain2019entropy}: $\Phi=\Lambda\,\mathbb{S}$, where $\rho=\ep\eq-\bp\cdot\bq-1$, $\tau=\rho+2$,
+\[
+\Lambda=\frac{(\rho+1)^2}{\ep\eq}(\rho\tau)^{-3/2},\qquad
+\mathbb{S}=\rho\tau\,\Id-(\bp-\bq)\otimes(\bp-\bq)+\rho\,(\bp\otimes\bq+\bq\otimes\bp).
+\]
+$\Phi$ is symmetric in $(\bp,\bq)$ and as a matrix, and its null space contains
+\begin{equation}\label{eq:null}
+\bu(\bp,\bq)=\frac{\bp}{\ep}-\frac{\bq}{\eq}.
+\end{equation}
+Multiplying~\eqref{eq:landau} by a test function $\phi$, integrating by parts and symmetrising in $(\bp,\bq)$,
+\begin{equation}\label{eq:weak}
+\int Q(f,f)\,\phi\dd\bp = -\frac12\iint\big(\nabla\phi(\bp)-\nabla\phi(\bq)\big)\cdot\Phi(\bp,\bq)\big(f(\bq)\nabla f(\bp)-f(\bp)\nabla f(\bq)\big)\dd\bp\dd\bq .
+\end{equation}
+
+\section{The scheme}
+
+\paragraph{Weight and basis.} Fix $\theta>0$ and let $x$ be as in~\eqref{eq:x}. The weight is the J\"uttner distribution at rest, $w=e^{-x}/Z$ with $Z=\int e^{-x}\dd\bp$. For each $l\ge0$ let $P^{(l)}_k$, $k=0,1,\dots$, be the orthonormal polynomials in $x$ for the measure $w\,r^{2l+2}\dd r$ on $(0,\infty)$. Since $r\dd r=\gamma\dd\gamma$, this measure is, in the variable $x$,
+\[
+\dd\mu_l(x)=\frac{\theta^{l+3/2}}{Z}\,e^{-x}\,\big(x(2+\theta x)\big)^{l+1/2}(1+\theta x)\dd x .
+\]
+With $Y_{lm}$ the real spherical harmonics, orthonormal on the sphere, the test and trial functions are
+\begin{equation}\label{eq:basis}
+\phi_{klm}(\bp)=P^{(l)}_k(x)\,r^l\,Y_{lm}(\bp/r),\qquad \psi_{klm}=w\,\phi_{klm},
+\end{equation}
+$0\le k\le K$, $0\le l\le L$, $|m|\le l$. Each $\phi_{klm}$ is a polynomial in $\gamma$ times a harmonic polynomial in $\bp$, hence smooth. By construction $\int\phi_i\,\psi_j\dd\bp=\int w\,\phi_i\phi_j\dd\bp=\delta_{ij}$: the mass matrix is the identity.
+
+\paragraph{Semi-discrete scheme.} Find $f_h=\sum_jf_j(t)\psi_j$ such that $\int\partial_tf_h\,\phi\dd\bp=\int Q(f_h,f_h)\,\phi\dd\bp$ for every test function $\phi$. By~\eqref{eq:weak} this is
+\begin{equation}\label{eq:ode}
+\frac{\dd f_i}{\dd t}=\sum_{s,r}Q_{isr}\,f_sf_r,
+\end{equation}
+\[
+Q_{isr}=-\frac12\iint\big(\nabla\phi_i(\bp)-\nabla\phi_i(\bq)\big)\cdot\Phi(\bp,\bq)\big(\psi_r(\bq)\nabla\psi_s(\bp)-\psi_s(\bp)\nabla\psi_r(\bq)\big)\dd\bp\dd\bq .
+\]
+
+\paragraph{What the change of variables does.} By~\eqref{eq:x}, $x\approx r^2/(2\theta)$ for $r\ll1$ and $x\approx r/\theta$ for $r\gg1$: the basis is Gaussian-like and smooth near $\bp=0$ and decays exponentially in the tail, like the relativistic equilibrium. Since $r^2=\gamma^2-1$, every polynomial in $r^2$ is a polynomial in $\gamma$, so the radial polynomials of the Gaussian scheme are still in the span (degree $n$ in $r^2$ is degree $2n$ in $\gamma$). As $\theta\to0$ with $\bp=\sqrt\theta\,\mathbf v$, $x\to|\mathbf v|^2/2$ and the basis becomes the Gaussian Laguerre basis.
+
+\section{Conservation and equilibrium}
+
+\begin{prop}[Exact conservation]\label{prop:cons}
+For $K\ge1$, $L\ge1$, the solution of~\eqref{eq:ode} conserves $\int f_h\dd\bp$, $\int f_h\,\bp\dd\bp$ and $\int f_h\,\gamma\dd\bp$ exactly, with the kernel $\Phi$ unmodified.
+\end{prop}
+\begin{proof}
+$1$, $p_1,p_2,p_3$ and $\gamma$ are test functions: $P^{(0)}_0$ is constant, $r\,Y_{1m}$ are the coordinates up to constants, and $\gamma=1+\theta x$ is a combination of $P^{(0)}_0$ and $P^{(0)}_1$. For them $\nabla\phi(\bp)-\nabla\phi(\bq)$ is $0$, $0$ and $\bu(\bp,\bq)$. Since $\Phi$ is symmetric and $\Phi\bu=0$, the right-hand side of~\eqref{eq:weak} vanishes for every $f$.
+\end{proof}
+
+By the identity mass matrix these are five coefficients of $f_h$, and their rows of $Q_{isr}$ vanish; so any time integrator built from evaluations of the right-hand side conserves them too.
+
+\begin{prop}[Equilibrium]\label{prop:eq}
+$Q(w,w)=0$; hence $f_h=w$ is a steady state of~\eqref{eq:ode}.
+\end{prop}
+\begin{proof}
+$\nabla\log w=-\theta^{-1}\bp/\gamma$, so $w(\bq)\nabla w(\bp)-w(\bp)\nabla w(\bq)=-\theta^{-1}w(\bp)w(\bq)\,\bu(\bp,\bq)$, which $\Phi$ annihilates.
+\end{proof}
+
+\begin{rem}[Linearisation]
+For $f=w(1+\varepsilon h)$ the same cancellation leaves, to first order in $\varepsilon$, the bilinear form
+\[
+a(h,\phi)=\frac12\iint w(\bp)w(\bq)\big(\nabla\phi(\bp)-\nabla\phi(\bq)\big)\cdot\Phi\,\big(\nabla h(\bp)-\nabla h(\bq)\big)\dd\bp\dd\bq ,
+\]
+so writing $f_h=w+g_h$, the linear part of~\eqref{eq:ode} is $\dot g=-Ag$ with $A_{ij}=a(\phi_j,\phi_i)$. Because $\Phi$ is symmetric and positive semi-definite, $A$ is symmetric and positive semi-definite, and the invariants of Proposition~\ref{prop:cons} are in its kernel. This suggests integrating the linear part exactly, for instance with an exponential integrator.
+\end{rem}
+
+\section{Rotational structure}
+
+$\Phi(R\bp,R\bq)=R\,\Phi(\bp,\bq)R^{\top}$ for every orthogonal $R$, the weight is radial, and the radial factor of $\phi_{klm}$ depends only on $(k,l)$. As for the Boltzmann operator~\cite{hanke2023,hiemstra2026wigner}, the tensor then factorises as $Q_{isr}=A^{l_il_sl_r}_{k_ik_sk_r}\,G_{(l_im_i),(l_sm_s),(l_rm_r)}$, with $G$ the integrals of three real spherical harmonics (Gaunt coefficients). In particular only the axisymmetric ($m=0$) entries of the tensor have to be computed. Their numerical evaluation, which must handle the integrable singularity of $\Phi$ at $\bp=\bq$, and numerical experiments are the subject of forthcoming work.
+
+\bibliographystyle{plain}
+\bibliography{note}
+\end{document}
