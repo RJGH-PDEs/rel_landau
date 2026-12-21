@@ -87,19 +87,31 @@ class AxisymOperator:
         return phi, Gr, Gz, Gr - phi * xr[:, None, None]
 
     def _assemble(self, n_x, n_t, n_c, n_b, workers, verbose):
-        rules = n_x, n_t, n_c, n_b; T = 0
-        workers = workers or os.cpu_count()
+        """T = sum over the nodes (a, b) of p of phi(p)[s] M_ab[i, r]. A job is one radial node a and a batch of nodes b of mu_p; it returns
+        the slices (phi, M), at most ~64 MB. Only this process holds the N^3 tensor: memory ~ N^3 + workers (process + batch), not
+        workers N^3. The default number of workers is capped so that this stays below half the machine's memory."""
+        rules, N = (n_x, n_t, n_c, n_b), self.n * self.L
+        T = np.zeros((N, N, N))
+        batch = int(max(1, min(n_t, 64e6 // (8 * N * N))))
+        jobs = [(self, a, rules, range(b, min(b + batch, n_t))) for a in range(n_x) for b in range(0, n_t, batch)]
+
+        def add(part):
+            Phi, M = part                                                   # [b, s], [b, i, r]
+            for i in range(N):
+                T[i] += Phi.T @ M[:, i, :]
+
+        workers = workers or default_workers(N, batch)
         if workers == 1:
-            for a in range(n_x):
-                T = T + self._node(a, rules)
+            for job in jobs:
+                add(_node(job))
             return T
         threads = os.environ.get('VECLIB_MAXIMUM_THREADS'); os.environ['VECLIB_MAXIMUM_THREADS'] = '1'   # one BLAS thread per process
         try:
             with ProcessPoolExecutor(workers, mp_context=get_context('spawn')) as pool:
-                for j, part in enumerate(pool.map(_node, [(self, a, rules) for a in range(n_x)])):
-                    T = T + part
+                for j, part in enumerate(pool.map(_node, jobs)):
+                    add(part); del part
                     if verbose:
-                        print(f'  radial node {j + 1}/{n_x}', end='\r', flush=True)
+                        print(f'  job {j + 1}/{len(jobs)} ({workers} workers)', end='\r', flush=True)
         finally:
             if threads is None:
                 os.environ.pop('VECLIB_MAXIMUM_THREADS')
@@ -107,8 +119,9 @@ class AxisymOperator:
                 os.environ['VECLIB_MAXIMUM_THREADS'] = threads
         return T
 
-    def _node(self, a, rules):
-        """The contribution of the radial node a of p to T."""
+    def _node(self, a, rules, bs=None):
+        """The contribution of the radial node a of p (and the nodes bs of mu_p, default all) to T, as slices: phi(p)[s] (with the
+        weights) and M[i, r], one per node b."""
         n_x, n_t, n_c, n_b = rules
         e, N = self.energy, self.n * self.L
         xp, wp = roots_genlaguerre(n_x, .5); wp = wp * e.jacobian(xp) / self.Z; rp = e.r(xp)
@@ -118,13 +131,14 @@ class AxisymOperator:
         s, ws = tanh_sinh(n_c); beta = 2 * np.pi * np.arange(n_b) / n_b
         sn = np.sqrt(s * (2 - s))
         cb, sb = np.cos(beta), np.sin(beta)
-        T = np.zeros((N, N, N))
+        bs = range(n_t) if bs is None else bs
+        Phi, M = np.empty((len(bs), N)), np.empty((len(bs), N, N))
         xq = np.r_[xp[a] * u**2, xp[a] + yq]; rq = e.r(xq)
         dxq = np.r_[2 * xp[a] * u * wu * np.exp(-xq[:n_x]), np.exp(-xp[a]) * wy]
         wq = dxq * rq**2 * e.theta / e.slope(rq) / self.Z                       # w(q) r_q^2 dr_q
         radp = self.radial(rp[a:a + 1]); A, B, C, xr = self.radial(rq); Bt = B - A * xr                      # [l, k, rq]
         gp, gq = np.sqrt(1 + rp[a]**2), np.sqrt(1 + rq**2)
-        for b in range(n_t):
+        for j, b in enumerate(bs):
             st = np.sqrt(1 - mp[b]**2)
             ep, e1, e2 = np.array([st, 0, mp[b]]), np.array([mp[b], 0, -st]), np.array([0, 1., 0])
             # e_q and e_p - e_q on the angular nodes [c, beta, 3]
@@ -165,8 +179,8 @@ class AxisymOperator:
                 S = np.einsum('rac,ma->rcm', Pz if dr else Pq, Ar, optimize=True)
                 V += np.einsum('mjr,rcm->cmj', Rr, S, optimize=True)
             W = W.transpose(1, 0, 3, 2).reshape(N, N); V = V.transpose(0, 2, 1).reshape(3, N)          # flat index k L + l
-            T += np.einsum('s,ir->isr', 2 * np.pi * wm[b] * wp[a] * phi_p, grad_p.T @ V - W)
-        return T
+            Phi[j], M[j] = 2 * np.pi * wm[b] * wp[a] * phi_p, grad_p.T @ V - W
+        return Phi, M
 
     def __call__(self, f, g=None):
         g = f if g is None else g
@@ -202,8 +216,19 @@ class AxisymOperator:
 
 
 def _node(job):
-    X, a, rules = job
-    return X._node(a, rules)
+    X, a, rules, bs = job
+    return X._node(a, rules, bs)
+
+
+def default_workers(N, batch, process=0.7e9):
+    """All cores, but no more than half the physical memory: the N^3 tensor here, and per worker its process (~0.5-0.7 GB measured)
+    and a batch of slices in flight (twice: built and pickled)."""
+    try:
+        memory = os.sysconf('SC_PAGE_SIZE') * os.sysconf('SC_PHYS_PAGES')
+    except (ValueError, OSError, AttributeError):
+        return os.cpu_count()
+    room = memory / 2 - 1.2 * 8 * N**3
+    return int(max(1, min(os.cpu_count(), room // (process + 2 * 8 * batch * (N * N + N)))))
 
 
 class Grid:
