@@ -40,11 +40,11 @@ class AxisymOperator:
     """Q for axisymmetric data, the interface of juttner/round.py's RoundOperator: coefficients f[..., k, l], k < n, l < L.
     n_x: radial nodes (p, and each side of q); n_t: nodes in mu_p; n_c: in s; n_b: in beta. assemble = False builds the basis only.
     builder: 'layers' (default) computes the angular integrals with vector spherical harmonics (juttner/layers.py: 1D integrals in s,
-    fast, one process); 'quadrature' integrates over all the angles (_assemble below: the independent check, parallel over
+    fast, one process; dense = False keeps only the blocks that juttner/full.py stores, X.blocks, and no dense X.T); 'quadrature' integrates over all the angles (_assemble below: the independent check, parallel over
     `workers` processes, default all cores within half the memory). n_t, n_b and workers are for 'quadrature' only."""
 
     def __init__(self, n, L, theta=1., n_x=None, n_t=None, n_c=81, n_b=None, n_mu=600, workers=None, verbose=False, assemble=True,
-                 builder='layers'):
+                 builder='layers', dense=True):
         self.n, self.L, self.theta, self.degrees = n, L, theta, np.arange(L)
         self.energy = e = Energy('relativistic', theta)
         x, wx = roots_genlaguerre(n_mu, .5); m = wx * e.jacobian(x); r = e.r(x)
@@ -53,6 +53,10 @@ class AxisymOperator:
         for l in range(L):
             ml = m0 * r**(2 * l); self.rec.append(orthonormal(x, ml / ml.sum(), n - 1)); self.scale[l] = 1 / np.sqrt(ml.sum())
         self.invariants = [self.flat(0, 0), self.flat(1, 0), self.flat(0, 1)] if L > 1 else [0, 1]
+        if assemble and builder == 'layers' and not dense:                 # for juttner/full.py: the blocks only
+            from juttner.layers import assemble as by_layers
+            self.blocks, self.residual = by_layers(self, n_x or n + 36, n_c, blocks=True)
+            return
         if assemble and builder == 'layers':
             from juttner.layers import assemble as by_layers
             self.T = by_layers(self, n_x or n + 36, n_c)

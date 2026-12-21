@@ -127,8 +127,15 @@ def layer(rp, rq, N, n_c=81, M=8):
     return vV, vW, wV, wW, xX
 
 
-def assemble(X, n_x=None, n_c=81, M=8):
-    """The tensor T[i, s, r] (flat index k L + l) of juttner/axisym.py, by vector spherical harmonics. X: an AxisymOperator (its basis)."""
+def allowed(li, ls, lr):
+    return (li + ls + lr) % 2 == 0 and abs(ls - lr) <= li <= ls + lr
+
+
+def assemble(X, n_x=None, n_c=81, M=8, blocks=False):
+    """The tensor T[i, s, r] of juttner/axisym.py, by vector spherical harmonics. X: an AxisymOperator (its basis).
+    blocks = False: dense, flat index k L + l, as computed (not yet symmetric in (s, r)). blocks = True: only what juttner/full.py
+    stores, {(l_i, l_s, l_r): [k_i, k_s, k_r]} for the allowed triples with l_s >= l_r, symmetric in (s, r), invariant rows set to 0,
+    and the size of those rows before (relative): about 1/8 of the dense memory, the rest is never formed."""
     n, L, e = X.n, X.L, X.energy; n_x = n_x or n + 36
     xp, wp = roots_genlaguerre(n_x, .5); wp = wp * e.jacobian(xp) / X.Z; rp_nodes = e.r(xp)
     u, wu = leggauss(n_x); u, wu = (u + 1) / 2, wu / 2
@@ -145,28 +152,46 @@ def assemble(X, n_x=None, n_c=81, M=8):
     dR_p, Rr_p = B + ls_ * C, C                                                     # R', R / r at p (R = A)
     dR_q, Rr_q = Bq + ls_ * Cq, Cq
     a_q, b_q = dR_q - Aq * xrq, Cq                                                  # F_r = a Y e + b grad_S Y  (trial gradient / w)
+    AW = A * Wt                                                                     # trial function s at p, with the radial weights
+    del A, B, C, Aq, Bq, Cq
     ang = Sphere(L, M)
-    T = np.zeros((n, L, n, L, n, L))                                                # [k_i, l_i, k_s, l_s, k_r, l_r]
-    for li in range(L):
-        for lr in range(L):
-            if not any((li + ls + lr) % 2 == 0 and abs(ls - lr) <= li <= ls + lr for ls in range(L)):
-                continue
+    pot = {}                                                                         # l_r -> coefficients of L[F_r] on V, W
+
+    def potential(lr):
+        if lr not in pot:
             a, b = a_q[lr], b_q[lr]
             al, be = (lr * b - a) / (2 * lr + 1), ((lr + 1) * b + a) / (2 * lr + 1)
-            cV = al * vV[lr] + be * wV[lr]; cW = al * vW[lr] + be * wW[lr]
-            Cf = ang.fields(li, lr)
-            grad_dot = ang.w * np.einsum('ei,ei->e', ang.grad[li], ang.grad[lr])
-            for ls in range(L):
-                if not ((li + ls + lr) % 2 == 0 and abs(ls - lr) <= li <= ls + lr):
-                    continue
-                G0 = np.sum(ang.w * ang.Y[li] * ang.Y[ls] * ang.Y[lr]); G1 = np.sum(grad_dot * ang.Y[ls])
-                Tp = dR_p[li][:, None] * (G0 * (lr * cW - (lr + 1) * cV)) + Rr_p[li][:, None] * (G1 * (cV + cW))
-                S = 0
-                for (CV, CW, *CX), FV, FW, twice in zip(Cf, ang.FV, ang.FW, (1, 2)):   # y counts as x
-                    S = S + twice * ((CV * FV[ls]) @ vV + (CV * FW[ls]) @ vW + (CW * FV[ls]) @ wV + (CW * FW[ls]) @ wW)
-                    if CX:
-                        S = S + twice * ((CX[0] * ang.FX[ls]) @ xX)
-                for i_, test_part in enumerate((dR_q[li], Rr_q[li])):
-                    Tp = Tp - test_part[:, None] * (a * S[i_, 0] + b * S[i_, 1])
-                T[:, li, :, ls, :, lr] = (Tp @ (A[ls] * Wt).T).transpose(0, 2, 1)   # [k_i, k_s, k_r]
-    return T.reshape(n * L, n * L, n * L)
+            pot[lr] = al * vV[lr] + be * wV[lr], al * vW[lr] + be * wW[lr]
+        return pot[lr]
+
+    def raw(li, ls, lr):
+        """[k_i, k_s, k_r]: the integral with psi_s at p and grad psi_r at q (J_p - J_q, then the radial sums)."""
+        a, b = a_q[lr], b_q[lr]; cV, cW = potential(lr)
+        Cf = ang.fields(li, lr)
+        G0 = np.sum(ang.w * ang.Y[li] * ang.Y[ls] * ang.Y[lr])
+        G1 = np.sum(ang.w * np.einsum('ei,ei->e', ang.grad[li], ang.grad[lr]) * ang.Y[ls])
+        Tp = dR_p[li][:, None] * (G0 * (lr * cW - (lr + 1) * cV)) + Rr_p[li][:, None] * (G1 * (cV + cW))
+        S = 0
+        for (CV, CW, *CX), FV, FW, twice in zip(Cf, ang.FV, ang.FW, (1, 2)):       # y counts as x
+            S = S + twice * ((CV * FV[ls]) @ vV + (CV * FW[ls]) @ vW + (CW * FV[ls]) @ wV + (CW * FW[ls]) @ wW)
+            if CX:
+                S = S + twice * ((CX[0] * ang.FX[ls]) @ xX)
+        for i_, test_part in enumerate((dR_q[li], Rr_q[li])):
+            Tp -= test_part[:, None] * (a * S[i_, 0] + b * S[i_, 1])
+        return (Tp @ AW[ls].T).transpose(0, 2, 1)
+
+    if not blocks:
+        T = np.zeros((n, L, n, L, n, L))                                            # [k_i, l_i, k_s, l_s, k_r, l_r]
+        for li, ls, lr in ((i, s, r) for i in range(L) for s in range(L) for r in range(L) if allowed(i, s, r)):
+            T[:, li, :, ls, :, lr] = raw(li, ls, lr)
+        return T.reshape(n * L, n * L, n * L)
+    out, top, inv = {}, 0., 0.
+    for li, ls, lr in ((i, s, r) for i in range(L) for s in range(L) for r in range(s + 1) if allowed(i, s, r)):
+        Q = raw(li, ls, lr)
+        Q += Q.transpose(0, 2, 1) if ls == lr else raw(li, lr, ls).transpose(0, 2, 1); Q /= 2
+        top = max(top, abs(Q).max())
+        rows = (0, 1) if li == 0 else (0,) if li == 1 else ()                       # 1, gamma (l = 0) and p_z (l = 1)
+        for k in rows:
+            inv = max(inv, abs(Q[k]).max()); Q[k] = 0
+        out[li, ls, lr] = Q
+    return out, inv / top

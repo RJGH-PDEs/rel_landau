@@ -60,7 +60,8 @@ class FullOperator:
     The keyword arguments go to AxisymOperator (quadrature nodes, workers). assemble = False builds the basis only."""
 
     def __init__(self, n, L, theta=1., assemble=True, **nodes):
-        self.axi = X = AxisymOperator(n, L, theta, assemble=assemble, **nodes)
+        dense = nodes.pop('dense', nodes.get('builder', 'layers') != 'layers')       # layers: the blocks only, no dense m = 0 tensor
+        self.axi = X = AxisymOperator(n, L, theta, assemble=assemble, dense=dense, **nodes)
         self.n, self.L, self.theta, self.energy = n, L, theta, X.energy
         self.degrees = np.array([l for l in range(L) for _ in range(2 * l + 1)])          # l of each column of f
         if not assemble:                                                                    # the basis only (to plot saved runs)
@@ -69,7 +70,13 @@ class FullOperator:
         x, w = leggauss(2 * L)
         Y0 = np.array([harmonic_constant(l, 0) * eval_legendre(l, x) for l in range(L)])
         G0 = lambda i, s, r: 2 * np.pi * np.sum(w * Y0[i] * Y0[s] * Y0[r])                   # G at m = 0
-        self.A = {(i, s, r): X.Q[:, i, :, s, :, r] / G0(i, s, r) for (i, s, r) in self.G}   # X.Q is symmetric in (s, r), invariant rows 0
+        if dense:
+            self.A = {(i, s, r): X.Q[:, i, :, s, :, r] / G0(i, s, r) for (i, s, r) in self.G}   # X.Q is symmetric in (s, r), invariant rows 0
+        else:
+            self.A = X.blocks                                                                 # the same blocks, computed alone
+            for (i, s, r) in self.G:
+                self.A[i, s, r] /= G0(i, s, r)
+            del X.blocks
         self.residual = X.residual
         self.grid = Grid(self)
 

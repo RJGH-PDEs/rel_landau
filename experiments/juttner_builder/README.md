@@ -51,3 +51,20 @@ The layer coefficients take 0.3 s at N = 432; the rest is the radial sums over t
 into larger matrix products could give a few times more. The memory is the tensor itself (8 N^3 bytes) plus the plotting grid.
 
 `AxisymOperator(..., builder='quadrature')` keeps the old builder (parallel; its memory was fixed in e39ead5).
+
+## 3D: the blocks only (`FullOperator`, default)
+
+`juttner/full.py` stores A[l_i, l_s, l_r] only for the allowed triples with l_s >= l_r, times the sparse Gaunt table (Coulomb code). It
+used to cut them out of the dense m = 0 tensor, about 8 times larger. Now `layers.assemble(..., blocks=True)` computes those blocks
+alone (`AxisymOperator(..., dense=False)`, which `FullOperator` uses): same blocks, bit for bit (checked at K+1 = L+1 = 6 and 10), and
+`experiments/juttner_blobs/checks.py` unchanged. Measured (one process, under `nice`), with random data for one evaluation:
+
+| K+1 = L+1 | 3D functions | build | blocks | peak process | one Q(f, f) |
+|---|---|---|---|---|---|
+| 20 | 8,000 | 24 s | 0.07 GB | 0.4 GB | 0.04 s |
+| 24 | 13,824 | 63 s | 0.20 GB | 0.9 GB | 0.07 s |
+| 28 | 21,952 | 157 s | 0.50 GB | 1.7 GB | 0.17 s |
+| 32 | 32,768 | 336 s | 1.10 GB | 2.4 GB | 0.28 s |
+
+The build grows like n^5.5 (the radial sums over the triples); 40^3 = 64,000 functions would be ~20 min and ~5–6 GB (not run).
+Before this, 20^3 took 11 min to build and the dense tensor capped 3D runs near 28^3.

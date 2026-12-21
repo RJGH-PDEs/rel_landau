@@ -9,6 +9,7 @@ from pathlib import Path
 import numpy as np
 HERE = Path(__file__).resolve().parent; sys.path.insert(0, str(HERE.parents[1])); sys.path.insert(0, str(HERE))
 from juttner.evolve import evolve
+from juttner.axisym import AxisymOperator
 from juttner.full import FullOperator
 from run import h, log_juttner
 
@@ -18,7 +19,7 @@ def small():
     t = time.time(); X = FullOperator(n, L, th); print(f'K+1 = {n}, L+1 = {L}: build {time.time() - t:.1f} s; invariant rows before set to 0: {X.residual:.0e}')
     rng = np.random.default_rng(0)
     f = np.zeros((n, L * L)); cols0 = [l * l + l for l in range(L)]; f[:, cols0] = rng.standard_normal((n, L))
-    q3 = X(f); qa = X.axi(f[:, cols0])
+    q3 = X(f); qa = AxisymOperator(n, L, th)(f[:, cols0])                   # X keeps only its blocks: the dense m = 0 operator apart
     print(f'  m = 0 data: against the axisymmetric operator {abs(q3[:, cols0] - qa).max() / abs(qa).max():.0e} (relative); '
           f'output at m != 0: {abs(np.delete(q3, cols0, 1)).max():.0e}')
     w = np.zeros((n, L * L)); w[0, 0] = 1; Qg = X(rng.standard_normal((n, L * L)))
@@ -37,7 +38,7 @@ def rotation():
     beams = lambda e: (lambda p: np.logaddexp(np.log(.5) + log_juttner(p, e, .4), np.log(.5) + log_juttner(p, -np.asarray(e), .4)) - logw(p))
     T = np.r_[0, .5, 2, 8, 30]
     g3 = evolve(X, X.grid.project(beams([1., 0, 0])), T, scheme='etd')          # along x: all m
-    A = X.axi                                                                   # along z: m = 0
+    A = AxisymOperator(n, L, th)                                                # along z: m = 0 (dense; X keeps only its blocks)
     ga = evolve(A, A.project(lambda r, mu: beams([0, 0, 1.])(np.stack([r * np.sqrt(1 - mu**2), 0 * r * mu, r * mu], -1))), T, scheme='etd')
     G = X.grid; P = G.points(); r = np.sqrt((P * P).sum(-1))
     for j, s in enumerate(T):
