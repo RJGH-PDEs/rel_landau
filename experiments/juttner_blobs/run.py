@@ -95,7 +95,8 @@ def main():
     pad[:, :n0, :L0 * L0] = f0_; diff = np.sqrt(((f - pad)**2).sum((1, 2)) / (f**2).sum((1, 2)))
     print(f'{SIZES[0]} against {SIZES[1]}: f differs by at most {diff.max():.0e} (relative, L^2(1/w))')
     np.savez(HERE / f'{CASE}.npz', t=TIMES, f=f, H=H, dist=dist, dist_small=runs[SIZES[0]][3], H_small=runs[SIZES[0]][2])
-    figure(X, f, H, runs[SIZES[0]][2], exact, Ueq, teq)
+    for directional in (True, False):
+        figure(X, f, H, runs[SIZES[0]][2], exact, Ueq, teq, directional)
 
 
 def marginal(F, x, z_nodes=48, z_max=5.):
@@ -110,7 +111,8 @@ def density(X, f):
     return lambda p: np.exp(-(np.sqrt(1 + (p * p).sum(-1)) - 1) / X.theta) / X.axi.Z * X.ratio_at(f, p)
 
 
-def figure(X, f, H, H_small, exact, Ueq, teq):
+def figure(X, f, H, H_small, exact, Ueq, teq, directional=True):
+    """<case>.png; directional = False leaves out row (b) (the part that depends on direction): <case>_short.png."""
     t = TIMES; M, P, E = X.moments(f)
     shots = (0, .5, 2, 8)
     x = np.linspace(-2.8, 2.8, 141)
@@ -118,8 +120,13 @@ def figure(X, f, H, H_small, exact, Ueq, teq):
     vals.append(marginal(lambda p: np.exp(log_juttner(p, Ueq, teq)), x))
     last = r'end state $J_{\rm eq}$ (exact)'
     levels = np.linspace(0, max(v.max() for v in vals), 21)
-    fig = plt.figure(figsize=(13, 10.6), layout='constrained')
-    top, mid, bottom = fig.subfigures(3, 1, height_ratios=[1, 1, 1.05])
+    if directional:
+        fig = plt.figure(figsize=(13, 10.6), layout='constrained')
+        top, mid, bottom = fig.subfigures(3, 1, height_ratios=[1, 1, 1.05])
+    else:
+        fig = plt.figure(figsize=(13, 7.4), layout='constrained')
+        top, bottom = fig.subfigures(2, 1, height_ratios=[1, 1.05])
+    lab = iter('abcd')
     ax = top.subplots(1, 5, sharey=True)
     for A, v, title in zip(ax, vals, [f'$t = {s:g}$' for s in shots] + [last]):
         A.contourf(x, x, v, levels=levels, cmap='Blues'); A.contour(x, x, v, levels=levels[1::2], colors=INK2, linewidths=.3)
@@ -128,8 +135,8 @@ def figure(X, f, H, H_small, exact, Ueq, teq):
             A.spines[s].set_visible(False)
     ax[0].set_ylabel('$p_y$')
     # the part that depends on direction (l > 0), integrated over p_z, each picture on its own scale
-    aniso = (0, .5, 2, 8, 30)
-    am = mid.subplots(1, 5, sharey=True)
+    aniso = (0, .5, 2, 8, 30) if directional else ()
+    am = mid.subplots(1, 5, sharey=True) if directional else []
     for A, s_ in zip(am, aniso):
         c = f[abs(t - s_).argmin()].copy(); c[:, 0] = 0
         v = marginal(density(X, c), x); m = abs(v).max()
@@ -137,12 +144,13 @@ def figure(X, f, H, H_small, exact, Ueq, teq):
         A.set_title(f'$t = {s_:g}$: largest {m:.0e}')
         for s in ('top', 'right'):
             A.spines[s].set_visible(False)
-    am[0].set_ylabel('$p_y$')
-    mid.suptitle('(b) the part of $f$ that depends on direction ($l > 0$), integrated over $p_z$: red above the average over directions, blue below; '
-                 'each picture on its own scale', x=.01, ha='left', fontsize=11)
     w = ', '.join(f'{a:g}' for a, _, _ in BLOBS)
-    top.suptitle(f'(a) four Jüttner blobs (weights {w}; four-velocity {U_BLOB:g} towards the corners of a tetrahedron, θ = {THETA_BLOB:g}), '
+    top.suptitle(f'({next(lab)}) four Jüttner blobs (weights {w}; four-velocity {U_BLOB:g} towards the corners of a tetrahedron, θ = {THETA_BLOB:g}), '
                  '$f$ integrated over $p_z$', x=.01, ha='left', fontsize=11)
+    if directional:
+        am[0].set_ylabel('$p_y$')
+        mid.suptitle(f'({next(lab)}) the part of $f$ that depends on direction ($l > 0$), integrated over $p_z$: red above the average over directions, blue below; '
+                     'each picture on its own scale', x=.01, ha='left', fontsize=11)
     B, C = bottom.subplots(1, 2)
     for A in (B, C):
         A.grid(color=GRID, lw=.8); A.set_axisbelow(True)
@@ -152,19 +160,21 @@ def figure(X, f, H, H_small, exact, Ueq, teq):
         B.semilogy(t, np.maximum(err, 1e-18), color=col, lw=1.8, ls=ls,
                    label=f'{name}: {err.max():.0e}, ' + ('constant in time' if np.all(m == m[0]) else f'changes by {abs(m - m[0]).max():.0e}'))
     B.set_ylim(1e-18, 1); B.set_xlabel('$t$'); B.axhspan(1e-18, 1e-13, color=GRID, alpha=.5, lw=0); B.text(1, 3e-18, 'rounding', color=INK2, fontsize=8, va='bottom')
-    B.set_title('(c) conservation: |value − exact| / |exact| (absolute where exact = 0)'); B.legend(frameon=False, loc='upper right', fontsize=8.5)
+    B.set_title(f'({next(lab)}) conservation: |value − exact| / |exact| (absolute where exact = 0)'); B.legend(frameon=False, loc='upper right', fontsize=8.5)
     C.semilogy(t, np.maximum(H, 1e-30), color=BLUE, lw=2, label=f'$K+1 = L+1 = {X.n}$ ({X.n**3} functions)')
     C.semilogy(t, np.maximum(H_small, 1e-30), color=AQUA, lw=1.2, ls='--', label=f'$K+1 = L+1 = {SIZES[0][0]}$ ({SIZES[0][0]**3})')
-    C.set_xlabel('$t$'); C.set_title(r'(d) relative entropy $H[f\,|\,J_{\rm eq}]$'); C.legend(frameon=False, fontsize=9)
+    C.set_xlabel('$t$'); C.set_title(f'({next(lab)}) relative entropy ' + r'$H[f\,|\,J_{\rm eq}]$'); C.legend(frameon=False, fontsize=9)
     C.text(.97, .75, f'end state: Jüttner, θ = {teq:.4f}' + (f', $U$ = ({Ueq[0]:.3f}, {Ueq[1]:.3f}, {Ueq[2]:.3f})' if np.any(Ueq) else ', at rest')
            + f'\nbasis: Jüttner at rest, θ = {teq:.4f}; m = c = 1', transform=C.transAxes, ha='right', va='top', color=INK2, fontsize=9)
-    save(fig, HERE / f'{CASE}.png')
+    save(fig, HERE / (f'{CASE}.png' if directional else f'{CASE}_short.png'))
 
 
 def replot():
-    """The figure again from <case>.npz, without the runs (python3 run.py <case> replot)."""
+    """The figures again from <case>.npz, without the runs (python3 run.py <case> replot): <case>.png and <case>_short.png."""
     d = np.load(HERE / f'{CASE}.npz'); Ueq, teq = equilibrium(BLOBS); n, L = SIZES[1]
-    figure(FullOperator(n, L, teq, assemble=False), d['f'], d['H'], d['H_small'], invariants(BLOBS), Ueq, teq)
+    X = FullOperator(n, L, teq, assemble=False)
+    for directional in (True, False):
+        figure(X, d['f'], d['H'], d['H_small'], invariants(BLOBS), Ueq, teq, directional)
 
 
 if __name__ == '__main__':

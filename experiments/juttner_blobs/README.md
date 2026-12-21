@@ -20,7 +20,7 @@ centred on it (θ = θ_eq); time stepping ETDRK4 (`scheme='etd'`), t ∈ [0, 100
 python3 run.py equal     # ~3 min on 10 cores  -> equal.npz, equal.png
 python3 run.py sharp     # ~21 min             -> sharp.npz, sharp.png
 python3 run.py unequal   # not run yet: weights 0.4, 0.3, 0.2, 0.1, momentum in an oblique direction, drifting end state
-python3 run.py <case> replot   # the figure again from <case>.npz
+python3 run.py <case> replot   # the figures again from <case>.npz
 python3 checks.py        # the operator checks below, ~1 min
 ```
 
@@ -37,7 +37,7 @@ sizes f differs by at most 1e-2 (`equal`) and 4e-2 (`sharp`). Cost of the larger
 - **`equal.png`** is the accurate run. Its blobs are broad (width ≈ 0.7, centres ±0.46 in (p_x, p_y)), so integrated over p_z they
   merge into one peak with square contours; row (b), the part that depends on direction (l > 0), shows the anisotropy, which decays
   from 8e-3 to 5e-12 by t = 30.
-- **`sharp.png`** is the picture: four separate peaks that become round by t ≈ 2. Resolved only to 3e-2 (the two sizes differ by
+- **`sharp.png`** is the picture (`sharp_short.png`: the same without row (b), the one shared): four separate peaks that become round by t ≈ 2. Resolved only to 3e-2 (the two sizes differ by
   4e-2): right qualitatively, not to many digits. Sharper blobs are the hard case for this basis (all functions are centred on one
   Jüttner at θ_eq): u = 1.5, θ_b = 0.2 is resolved only to 1e-1 at K+1 = L+1 = 20 and 8e-2 at 24.
 
