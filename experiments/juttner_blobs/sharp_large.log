@@ -1,0 +1,12 @@
+sharp_large blobs: mass 1.000000, momentum [0. 0. 0.], energy 2.522593; end state: Jüttner, U = [0. 0. 0.], theta = 0.68481 (the basis temperature)
+K+1 = 24, L+1 = 24 (13824 functions): tensor 62 s, run 183 s; f0 resolved to 1e-02; Q(J, J) 3e-14; invariant rows before set to 0: 8e-16
+   moments at t = 0 vs exact: mass -3e-15, momentum 1e-16, energy -7e-15; change over the run: 0e+00, 0e+00, 0e+00
+   H[f | J_eq] from 0.6144 to 8.7e-30, rises 0 times (largest 0e+00); negative mass at most 1e-03; distance to the end state 1.34 at t = 0, 2.3e-14 at t = 100; Q(f, f) there 6e-14
+K+1 = 28, L+1 = 28 (21952 functions): tensor 168 s, run 422 s; f0 resolved to 7e-03; Q(J, J) 6e-14; invariant rows before set to 0: 2e-15
+   moments at t = 0 vs exact: mass -5e-15, momentum 7e-17, energy -1e-14; change over the run: 0e+00, 0e+00, 0e+00
+   H[f | J_eq] from 0.6278 to 1.5e-29, rises 0 times (largest 0e+00); negative mass at most 4e-04; distance to the end state 1.34 at t = 0, 4.1e-14 at t = 100; Q(f, f) there 2e-13
+K+1 = 32, L+1 = 32 (32768 functions): tensor 332 s, run 656 s; f0 resolved to 4e-03; Q(J, J) 1e-13; invariant rows before set to 0: 1e-16
+   moments at t = 0 vs exact: mass -8e-15, momentum 3e-17, energy -2e-14; change over the run: 0e+00, 0e+00, 0e+00
+   H[f | J_eq] from 0.6483 to 3.0e-29, rises 0 times (largest 0e+00); negative mass at most 1e-04; distance to the end state 1.34 at t = 0, 3.4e-14 at t = 100; Q(f, f) there 3e-13
+(24, 24) against (28, 28): f differs by at most 1e-02 (relative, L^2(1/w))
+(28, 28) against (32, 32): f differs by at most 6e-03 (relative, L^2(1/w))

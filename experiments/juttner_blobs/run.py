@@ -6,6 +6,7 @@ c_j the unit vectors towards the corners (1,1,1), (1,-1,-1), (-1,1,-1), (-1,-1,1
   equal:   a_j = 1/4: no momentum; the end state is the Jüttner at rest, and the basis is centred on it (theta = theta_eq): the end
            state is the weight itself.
   sharp:   as equal with four-velocity 1.2, temperature 0.25: the four peaks are visible, but resolved only to 3e-2 (for the picture).
+  sharp_large: the same data at K+1 = L+1 = 24, 28, 32 (up to 32768 functions), to see it converge.
   unequal: a_j = 0.4, 0.3, 0.2, 0.1: momentum in an oblique direction; the end state drifts. Basis theta = theta_eq of that Jüttner.
 
 Run: python3 run.py [equal|unequal|sharp]   (a few minutes on 10 cores)  ->  <case>.npz, <case>.png, and the checks printed."""
@@ -24,7 +25,8 @@ CORNERS = np.array([[1, 1, 1], [1, -1, -1], [-1, 1, -1], [-1, -1, 1]]) / np.sqrt
 #        weights                  four-velocity, temperature  sizes (K + 1, L + 1)
 CASES = {'equal':   ((.25, .25, .25, .25), .8, .4,  ((10, 10), (12, 12))),     # 1000 and 1728 functions; f0 resolved to 5e-3
          'unequal': ((.4, .3, .2, .1),     .8, .4,  ((10, 10), (12, 12))),
-         'sharp':   ((.25, .25, .25, .25), 1.2, .25, ((16, 16), (20, 20)))}    # four visible peaks; f0 resolved to 3e-2 (a picture)
+         'sharp':   ((.25, .25, .25, .25), 1.2, .25, ((16, 16), (20, 20))),    # four visible peaks; f0 resolved to 3e-2 (a picture)
+         'sharp_large': ((.25, .25, .25, .25), 1.2, .25, ((24, 24), (28, 28), (32, 32)))}   # the same, larger (block storage, layers)
 CASE = sys.argv[1] if len(sys.argv) > 1 else 'equal'
 WEIGHTS, U_BLOB, THETA_BLOB, SIZES = CASES[CASE]
 BLOBS = [(a, U_BLOB * c, THETA_BLOB) for a, c in zip(WEIGHTS, CORNERS)]
@@ -83,20 +85,21 @@ def main():
         f = g.copy(); f[:, 0, 0] += 1
         M, P, E = X.moments(f); H = np.array([relative_entropy(X, u, log_eq) for u in f]); negative = np.array([entropy(G, u)[1] for u in g])
         dist = np.sqrt(((f - feq)**2).sum((1, 2)) / (feq**2).sum())
-        runs[n, L] = X, f, H, dist
+        runs[n, L] = (X if (n, L) == SIZES[-1] else None), f, H, dist
         print(f'K+1 = {n}, L+1 = {L} ({n * L * L} functions): tensor {build:.0f} s, run {run:.0f} s; f0 resolved to {trunc:.0e}; '
               f'Q(J, J) {abs(X(np.pad([[1.]], ((0, n - 1), (0, L * L - 1))))).max():.0e}; invariant rows before set to 0: {X.residual:.0e}')
         print(f'   moments at t = 0 vs exact: mass {M[0] - exact[0]:.0e}, momentum {abs(P[0] - exact[1]).max():.0e}, energy {E[0] - exact[2]:.0e}; '
               f'change over the run: {abs(M - M[0]).max():.0e}, {abs(P - P[0]).max():.0e}, {abs(E - E[0]).max():.0e}')
         print(f'   H[f | J_eq] from {H[0]:.4f} to {H[-1]:.1e}, rises {int((np.diff(H) > 0).sum())} times (largest {max(np.diff(H).max(), 0):.0e}); negative mass at most '
               f'{negative.max():.0e}; distance to the end state {dist[0]:.2f} at t = 0, {dist[-1]:.1e} at t = {TIMES[-1]:g}; Q(f, f) there {np.sqrt((X(f[-1])**2).sum()):.0e}', flush=True)
-    (X0, f0_, _, _), (X, f, H, dist) = runs[SIZES[0]], runs[SIZES[1]]
-    (n0, L0), (n1, L1) = SIZES; pad = np.zeros_like(f)                 # same theta: the small space is the first k < n0, l < L0 of the large
-    pad[:, :n0, :L0 * L0] = f0_; diff = np.sqrt(((f - pad)**2).sum((1, 2)) / (f**2).sum((1, 2)))
-    print(f'{SIZES[0]} against {SIZES[1]}: f differs by at most {diff.max():.0e} (relative, L^2(1/w))')
-    np.savez(HERE / f'{CASE}.npz', t=TIMES, f=f, H=H, dist=dist, dist_small=runs[SIZES[0]][3], H_small=runs[SIZES[0]][2])
+    for (n0, L0), (n1, L1) in zip(SIZES[:-1], SIZES[1:]):              # same theta: the small space is the first k < n0, l < L0 of the large
+        f0_, f = runs[n0, L0][1], runs[n1, L1][1]; pad = np.zeros_like(f)
+        pad[:, :n0, :L0 * L0] = f0_; diff = np.sqrt(((f - pad)**2).sum((1, 2)) / (f**2).sum((1, 2)))
+        print(f'{(n0, L0)} against {(n1, L1)}: f differs by at most {diff.max():.0e} (relative, L^2(1/w))', flush=True)
+    X, f, H, dist = runs[SIZES[-1]]
+    np.savez(HERE / f'{CASE}.npz', t=TIMES, f=f, H=H, dist=dist, dist_small=runs[SIZES[-2]][3], H_small=runs[SIZES[-2]][2])
     for directional in (True, False):
-        figure(X, f, H, runs[SIZES[0]][2], exact, Ueq, teq, directional)
+        figure(X, f, H, runs[SIZES[-2]][2], exact, Ueq, teq, directional)
 
 
 def marginal(F, x, z_nodes=48, z_max=5.):
@@ -162,7 +165,7 @@ def figure(X, f, H, H_small, exact, Ueq, teq, directional=True):
     B.set_ylim(1e-18, 1); B.set_xlabel('$t$'); B.axhspan(1e-18, 1e-13, color=GRID, alpha=.5, lw=0); B.text(1, 3e-18, 'rounding', color=INK2, fontsize=8, va='bottom')
     B.set_title(f'({next(lab)}) conservation: |value − exact| / |exact| (absolute where exact = 0)'); B.legend(frameon=False, loc='upper right', fontsize=8.5)
     C.semilogy(t, np.maximum(H, 1e-30), color=BLUE, lw=2, label=f'$K+1 = L+1 = {X.n}$ ({X.n**3} functions)')
-    C.semilogy(t, np.maximum(H_small, 1e-30), color=AQUA, lw=1.2, ls='--', label=f'$K+1 = L+1 = {SIZES[0][0]}$ ({SIZES[0][0]**3})')
+    C.semilogy(t, np.maximum(H_small, 1e-30), color=AQUA, lw=1.2, ls='--', label=f'$K+1 = L+1 = {SIZES[-2][0]}$ ({SIZES[-2][0]**3})')
     C.set_xlabel('$t$'); C.set_title(f'({next(lab)}) relative entropy ' + r'$H[f\,|\,J_{\rm eq}]$'); C.legend(frameon=False, fontsize=9)
     C.text(.97, .75, f'end state: Jüttner, θ = {teq:.4f}' + (f', $U$ = ({Ueq[0]:.3f}, {Ueq[1]:.3f}, {Ueq[2]:.3f})' if np.any(Ueq) else ', at rest')
            + f'\nbasis: Jüttner at rest, θ = {teq:.4f}; m = c = 1', transform=C.transAxes, ha='right', va='top', color=INK2, fontsize=9)
@@ -171,7 +174,7 @@ def figure(X, f, H, H_small, exact, Ueq, teq, directional=True):
 
 def replot():
     """The figures again from <case>.npz, without the runs (python3 run.py <case> replot): <case>.png and <case>_short.png."""
-    d = np.load(HERE / f'{CASE}.npz'); Ueq, teq = equilibrium(BLOBS); n, L = SIZES[1]
+    d = np.load(HERE / f'{CASE}.npz'); Ueq, teq = equilibrium(BLOBS); n, L = SIZES[-1]
     X = FullOperator(n, L, teq, assemble=False)
     for directional in (True, False):
         figure(X, d['f'], d['H'], d['H_small'], invariants(BLOBS), Ueq, teq, directional)

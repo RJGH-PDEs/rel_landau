@@ -19,6 +19,7 @@ centred on it (θ = θ_eq); time stepping ETDRK4 (`scheme='etd'`), t ∈ [0, 100
 ```
 python3 run.py equal     # ~3 min on 10 cores  -> equal.npz, equal.png
 python3 run.py sharp     # ~21 min             -> sharp.npz, sharp.png
+python3 run.py sharp_large   # ~35 min, one process, ~3 GB at the end (2026-12-21, new builder) -> sharp_large.npz, .png, .log
 python3 run.py unequal   # not run yet: weights 0.4, 0.3, 0.2, 0.1, momentum in an oblique direction, drifting end state
 python3 run.py <case> replot   # the figures again from <case>.npz
 python3 checks.py        # the operator checks below, ~1 min
@@ -30,6 +31,7 @@ python3 checks.py        # the operator checks below, ~1 min
 |---|---|---|---|---|---|---|---|
 | `equal` | 0.8, 0.4 (one merged peak) | 10 (1000), 12 (1728) | 1e-2, 5e-3 | ≤ 1e-14 / 0 | 0.16 → 1e-29, no rises | 1.2e-14 | ≤ 1e-5 |
 | `sharp` | 1.2, 0.25 (four visible peaks) | 16 (4096), 20 (8000) | 5e-2, 3e-2 | ≤ 2e-14 / 0 | 0.62 → 2e-29, no rises | 3e-14 | ≤ 2e-3 |
+| `sharp_large` | 1.2, 0.25 (the same) | 24 (13824), 28 (21952), 32 (32768) | 1e-2, 7e-3, 4e-3 | ≤ 2e-14 / 0 | 0.61–0.65 → 1e-29, no rises | 2e-14, 4e-14, 3e-14 | ≤ 1e-3, 4e-4, 1e-4 |
 
 θ_eq = 0.682 (`equal`), 0.685 (`sharp`); all four weights 1/4, so no momentum and the end state is the basis weight. Between the two
 sizes f differs by at most 1e-2 (`equal`) and 4e-2 (`sharp`). Cost of the larger size: operator 77 s / 678 s, run 8 s / 95 s.
@@ -40,6 +42,13 @@ sizes f differs by at most 1e-2 (`equal`) and 4e-2 (`sharp`). Cost of the larger
 - **`sharp.png`** is the picture (`sharp_short.png`: the same without row (b), the one shared): four separate peaks that become round by t ≈ 2. Resolved only to 3e-2 (the two sizes differ by
   4e-2): right qualitatively, not to many digits. Sharper blobs are the hard case for this basis (all functions are centred on one
   Jüttner at θ_eq): u = 1.5, θ_b = 0.2 is resolved only to 1e-1 at K+1 = L+1 = 20 and 8e-2 at 24.
+
+- **`sharp_large.png`** (2026-12-21): the `sharp` data at 24³, 28³ and 32³ functions, possible since the operator is built by
+  `juttner/layers.py` and only the stored blocks are formed (`experiments/juttner_builder/`). Between consecutive sizes f differs by at
+  most 1e-2 (24 → 28) and 6e-3 (28 → 32), relative in L²(1/w) over the whole run: the picture is now right to well under 1e-2, against
+  3e-2 before. Convergence is steady but slow, as expected for blobs this sharp; the entropy curves of 28³ and 32³ coincide. Cost of
+  32³: operator 332 s, run 656 s (one process); the figures took ~18 min with the old plotting, now ~12 times faster (`full.py`:
+  `ratio_at` sums over m before k, and `harmonics` uses the recurrence of the associated Legendre functions instead of `lpmv`).
 
 f₀ resolved to (relative error of the projection) for other blobs, θ = θ_eq:
 

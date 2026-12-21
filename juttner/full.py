@@ -29,9 +29,24 @@ def harmonic_constant(l, m):
 
 
 def harmonics(L, z, ph):
-    """Yhat_{l,m} = sqrt(4 pi) Y_{l,m} at directions (z = cos theta, phi): [l^2 + l + m, ...]."""
-    return np.array([np.sqrt(4 * np.pi) * harmonic_constant(l, m) * lpmv(abs(m), l, z) * (np.cos(m * ph) if m >= 0 else np.sin(-m * ph))
-                     for l in range(L) for m in range(-l, l + 1)])
+    """Yhat_{l,m} = sqrt(4 pi) Y_{l,m} at directions (z = cos theta, phi): [l^2 + l + m, ...]. The associated Legendre functions of lpmv
+    (Condon-Shortley phase) by their recurrence in l at fixed m, all points at once (lpmv one (l, m) at a time was most of the plotting time)."""
+    z, ph = np.asarray(z, float), np.asarray(ph, float); s = np.sqrt(np.maximum(0, 1 - z * z))
+    out = np.empty((L * L,) + z.shape); Pmm = np.ones_like(z)
+    for m in range(L):
+        if m:
+            Pmm = -(2 * m - 1) * s * Pmm                                     # P_m^m = (-1)^m (2m-1)!! (1 - z^2)^(m/2)
+        a, b = Pmm, None
+        for l in range(m, L):
+            if l == m + 1:
+                a, b = z * (2 * m + 1) * Pmm, a
+            elif l > m + 1:
+                a, b = ((2 * l - 1) * z * a - (l + m - 1) * b) / (l - m), a
+            c = np.sqrt(4 * np.pi) * harmonic_constant(l, m)
+            out[l * l + l + m] = c * a * np.cos(m * ph)
+            if m:
+                out[l * l + l - m] = np.sqrt(4 * np.pi) * harmonic_constant(l, -m) * a * np.sin(m * ph)
+    return out
 
 
 def allowed(li, ls, lr):
@@ -105,9 +120,13 @@ class FullOperator:
     def ratio_at(self, f, p):
         """f / w = sum f_j phi_j at points p [..., 3]."""
         r = np.sqrt((p * p).sum(-1)); z = np.where(r > 0, p[..., 2] / np.maximum(r, 1e-300), 1); ph = np.arctan2(p[..., 1], p[..., 0])
-        R = self.axi.radial(r.ravel())[0][self.degrees]                                   # [column, k, point]
+        R = self.axi.radial(r.ravel())[0]                                                  # [l, k, point]
         Y = harmonics(self.L, z.ravel(), ph.ravel())                                       # [column, point]
-        return np.einsum('...kc,ckp,cp->...p', f, R, Y, optimize=True).reshape(f.shape[:-2] + r.shape)
+        out = 0
+        for l in range(self.L):                                                            # sum over m first, then k: no [column, k, point]
+            cols = slice(l * l, (l + 1)**2)
+            out = out + np.einsum('...kp,kp->...p', f[..., cols] @ Y[cols], R[l], optimize=True)
+        return out.reshape(f.shape[:-2] + r.shape)
 
 
 class Grid:
