@@ -27,3 +27,4 @@
 
 # juttner
 /juttner/__pycache__/
+/experiments/**/__pycache__/

@@ -82,3 +82,19 @@ most, is the number; compare with Lemou's bound and Luo-Yu's spectrum.
 3. The angular quadrature for l > 0; first the axisymmetric case (m = 0 only), then the general one.
 4. Other temperatures; the gap for l > 0; compare with Lemou's bound and Luo and Yu.
 5. Ask Strain whether he knows a spectral or Galerkin solver for the nonlinear relativistic Landau equation.
+
+## Second search (2026-12-20, evening)
+
+Web searches again, from new angles: spectral / Galerkin / Petrov-Galerkin + relativistic Landau, Beliaev-Budker, Jüttner, energy
+polynomials; relativistic moment methods with a Landau or Fokker-Planck collision term; extensions of Hanke-Torrilhon; anisotropic
+relaxation and entropy decay for relativistic Landau; 2025-2026 arXiv. **Nothing new that does what we do.** New items, all adjacent:
+- Hiemstra, Kessler, Abdelmalik, arXiv 2605.28475 (May 2026): Wigner-Eckart factorisation of the *Boltzmann* operator, Laguerre x
+  harmonics, validated on Maxwell molecules (already cited in the Coulomb paper). Companion: Kessler, Gieling, Hiemstra, Abdelmalik,
+  arXiv 2608.29825 (Aug 2026), *polyatomic Boltzmann* (Borgnakke-Larsen). Neither relativistic nor Landau (abstracts read).
+- arXiv 2505.12017: global regularity and decay estimates for the relativistic Landau equation (theory). To read for decay rates to
+  compare with.
+- de Brito-Denicol moment papers (2302.09097, 2401.10098), Kushwah-Denicol-de Brito 2511.14787 (two-component plasma MHD, 14
+  moments): relaxation-time or Boltzmann collision terms, not Landau.
+Also: the nonlinear relativistic Landau solvers we know of (NORSE; Daniel-Taitano-Chacon 0D-2P) work in two momentum coordinates
+(p, pitch), i.e. axisymmetric data. We found no run of the nonlinear relativistic Landau equation for data with no symmetry axis
+(all m), as the four blobs of experiments/juttner_blobs/. Wording, as before: "we have not found".
