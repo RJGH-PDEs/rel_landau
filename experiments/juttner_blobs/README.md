@@ -73,5 +73,6 @@ f₀ resolved to (relative error of the projection) for other blobs, θ = θ_eq:
 
 - Memory: the plotting grid of `full.Grid` uses its own 160-node radial rule (the quadrature rule of the operator is much larger),
   and the entropy is computed one time at a time; without that the run at 1728 functions took several GB.
-- We have not found a run of the nonlinear relativistic Landau equation for data with no symmetry axis: the nonlinear relativistic
-  solvers we know of (NORSE; Daniel, Taitano and Chacón) work in (|p|, pitch angle). Literature: `../../docs/history/juttner_proposal.md`.
+- We have not found a run of the nonlinear relativistic Landau equation for data with no symmetry axis. A solver on a 3D momentum grid
+  exists (Shiroto and Sentoku 2019); its test, two beams, has an axis. NORSE and Daniel, Taitano and Chacón use two momentum coordinates.
+  Literature: `../../docs/literature.md`.

@@ -43,7 +43,7 @@ No error of sign, constant or formula was found in the scheme, the kernel, the b
 | Code | Check | Status | Sign-off |
 |---|---|---|---|
 | `round.kernel`, `layers.layer`, `axisym._node` | `kernel_identities`; `kernel_code` (60 digits, \|p−q\|/\|p\| down to 1e-8: 4e-16 of γ²Λρτ; F7); `vector_harmonics` tests `layer` | symbolic; numerical; citation | |
-| | the original paper of Beliaev and Budker (1956) has not been read: only through Strain and Taskovic | **open** (session 4) | |
+| | the original paper of Beliaev and Budker (1956) has not been read: only through Strain and Taskovic (session 4 did not get it either) | **open** | |
 
 ## 2. Weak form
 
@@ -87,7 +87,7 @@ x = (γ−1)/θ, r² = θx(2+θx), r dr = γ dγ = θ(1+θx) dx. Hence w r^(2l+2
 |---|---|---|---|
 | `axisym.basis`, `radial`, `moments` | `basis_properties` (mass matrix 1e-14, moments 2e-13) | derived; numerical | |
 | `experiments/juttner_bump/README.md` | `representability` (slope; the norm converges at θ_b = 1.8θ and diverges at 2.2θ) | derived; numerical | |
-| completeness | the density theorem needs a reference in the paper (e.g. Akhiezer, or Freud: to be looked up, not from memory) | derived; **open**: citation | |
+| completeness | an exponential moment makes μ_l determinate (Cramér), and then polynomials are dense in L²(μ_l) (M. Riesz): Akhiezer, pp. 42-49, as quoted by Berg and Christensen (1981), see `docs/literature.md` | derived; citation (Akhiezer's book itself not read) | |
 
 ## 5. Lanczos
 
