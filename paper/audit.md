@@ -188,7 +188,7 @@ Let |p|, |q| → ∞ at fixed directions e = p/|p|, f = q/|q|, c = e·f. Then γ
 - *Round data.* e_q·M e_p = e_q·M e_q = 1 + c, both with integral 2 over c. Hence, with ⟨·⟩ the mean over v²e^(-v)/2 in v and v',
   T_isr = ⟨P_s(v) (P_r' − P_r)(v') (P_i'(v) − P_i'(v'))⟩: polynomials only, an exact Gauss rule, no kink. An independent reference for the solver at large θ.
 
-This is a Landau operator, not the Boltzmann operator of `rel_boltz` (constant cross section). Kernels of this kind are used for gluons at small angles: literature, session 4.
+This is a Landau operator, not the Boltzmann operator of `rel_boltz` (constant cross section). The kernel is known: Mueller, arXiv:hep-ph/9909388, eq. (8); Blaizot, Liao, McLerran, arXiv:1305.2119, eq. (6) (`docs/notes/unified_limits.md`).
 
 | Code | Check | Status | Sign-off |
 |---|---|---|---|

@@ -29,6 +29,7 @@ auditable against the code. The clean-up and audit run over several sessions; th
 - `experiments/juttner_*`: exploratory runs, each README with a status line. They run from any folder.
 - `docs/notes/juttner_note/note.tex`: the method note (method only, no numerics; `note_long.tex` has the longer proofs).
   `docs/notes/juttner_species/species.tex`: several species. `docs/history/juttner_proposal.md`: historical.
+  `docs/notes/unified_limits.md`: parked idea for the thesis (θ → 0 is Coulomb Landau, θ → ∞ massless Landau).
 
 ## The solver
 
