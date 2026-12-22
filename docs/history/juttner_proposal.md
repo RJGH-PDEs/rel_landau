@@ -1,5 +1,7 @@
 # A Galerkin-Petrov scheme for the relativistic Landau equation, with the Jüttner weight
 
+> **Historical** (2026-12-20). Kept as written: the plans are done or superseded, and its paths are the old ones. For the present state see `README.md`; the literature table is a starting point to be re-checked in session 4 (`docs/literature.md`).
+
 Written on 2026-12-20, at Rodrigo's request (first in `coulomb_landau`, moved here the same day). First try:
 `experiments/juttner_relaxation/` and `juttner/round.py`.
 

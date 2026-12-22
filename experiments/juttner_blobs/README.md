@@ -1,5 +1,7 @@
 # Four Jüttner blobs: general 3D data (all l, m)
 
+> **Status:** exploratory, 2026-12-20 and 21. General 3D data, up to 32³ functions; `unequal` not run at full size. Paper: appendix. The paper regenerates what it uses with its own scripts.
+
 The nonlinear relativistic Landau equation for data with **no symmetry axis**, in the Jüttner basis (`juttner/full.py`). Units m = c = 1.
 The previous experiment (`../juttner_beams/`) did axisymmetric data (m = 0); this one does every m.
 

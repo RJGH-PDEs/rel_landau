@@ -1,5 +1,7 @@
 # Two beams relax: the Jüttner basis on data that is not round
 
+> **Status:** exploratory, 2026-12-20. Axisymmetric data relax to the right (drifting) Jüttner, with exact conservation. The tensor times below are those of the old builder. Paper: appendix. The paper regenerates what it uses with its own scripts.
+
 A proof of concept of the solver beyond round data (`juttner/round.py`): axisymmetric data (m = 0, any l), relativistic Landau
 operator with the true kernel, units m = c = 1, time as the operator is written. Code: `juttner/axisym.py`; run: `run.py`.
 

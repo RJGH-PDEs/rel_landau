@@ -1,7 +1,9 @@
 # Relaxation under the relativistic Landau operator, round data
 
+> **Status:** exploratory, 2026-12-20. Round data relax to the Jüttner; the round operator matches the Coulomb paper's in both limits. Paper: the Coulomb comparison supports the checks (`coulomb_rates_n12.csv` is also read by `tests/checks.py`). The paper regenerates what it uses with its own scripts.
+
 A first try at Rodrigo's relativistic scheme (`main.tex` in the write-up repo), with the weight its conclusion
-asks for: the Jüttner equilibrium. Started on 2026-12-20 in `coulomb_landau`, moved here the same day. Self-contained: the code is in `juttner/` and imports nothing from `src/` or from `coulomb_landau`. Only round data (l = 0) so far. Units m = c = 1; theta = kT/mc^2 = 1; time as the
+asks for: the Jüttner equilibrium. Started on 2026-12-20 in `coulomb_landau`, moved here the same day. Self-contained: the code is in `juttner/` and imports nothing from the old pipeline (`legacy/`) or from `coulomb_landau`. Only round data (l = 0) so far. Units m = c = 1; theta = kT/mc^2 = 1; time as the
 operator is written, with no constants (as in the Coulomb paper).
 
 **Question.** With the Jüttner weight, does the scheme relax round data to the Jüttner, with a good tail and no cusp at p = 0?

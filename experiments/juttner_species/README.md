@@ -1,5 +1,7 @@
 # Two species (axisymmetric)
 
+> **Status:** exploratory, 2026-12-21 and 22. Two species, up to the electron-proton mass ratio, and the Spitzer limit. Paper: appendix. The paper regenerates what it uses with its own scripts.
+
 The scheme of `docs/notes/juttner_species/species.tex`, code `juttner/species.py`. Each species has its own Jüttner basis at
 θ_a = T / μ_a, with T the common end temperature computed a priori from the total energy. Only the mass bookkeeping is new:
 K_ab = Z_a² Z_b² / μ_a, with weights 1/μ_a and 1/μ_b on the two terms. The cross tensors P^{ab} and R^{ab} are built by
