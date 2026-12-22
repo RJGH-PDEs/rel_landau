@@ -15,7 +15,7 @@ measure; trial functions J P_k. This is Rodrigo's scheme with one choice of radi
 energy is exact and no change to the kernel is needed, and Q(J, J) = 0. Why it fixes the two old problems: the Gaussian weight is smooth at 0
 but its tail is too thin (J is not even in its space), the weight e^{-r} has the right tail but a cusp at 0; e^{-gamma} has neither problem.
 In the limit theta -> 0, polynomials in gamma become polynomials in |p|^2/2: the basis of the Coulomb paper. This basis is the one of the relativistic
-method of moments (Israel-Stewart; Denicol et al. 2012; de Brito and Denicol 2024): credit it. Literature: `docs/juttner_proposal.md`.
+method of moments (Israel-Stewart; Denicol et al. 2012; de Brito and Denicol 2024): credit it. Literature: `docs/history/juttner_proposal.md`.
 
 **Checks** (printed by `run.py`):
 - The same code with the Coulomb kernel reproduces the round operator of the Coulomb paper, an independent code (Gabe's quadrature): decay rates

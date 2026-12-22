@@ -1,4 +1,4 @@
-"""Two species relax to a common Juttner: temperature and momentum exchange (docs/juttner_species, juttner/species.py), axisymmetric.
+"""Two species relax to a common Juttner: temperature and momentum exchange (docs/notes/juttner_species, juttner/species.py), axisymmetric.
 
 Initial data: species 1 (mass ratio 1) a Juttner at T0 = 0.4 drifting with four-velocity U = +0.2 along z; species 2 (mass ratio mu)
 a Juttner at T0 = 0.15 drifting the other way, with U fixed by zero total momentum; densities 1 and 1, charges 1. Temperatures in

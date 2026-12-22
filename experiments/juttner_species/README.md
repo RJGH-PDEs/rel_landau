@@ -1,6 +1,6 @@
 # Two species (axisymmetric)
 
-The scheme of `docs/juttner_species/species.tex`, code `juttner/species.py`. Each species has its own Jüttner basis at
+The scheme of `docs/notes/juttner_species/species.tex`, code `juttner/species.py`. Each species has its own Jüttner basis at
 θ_a = T / μ_a, with T the common end temperature computed a priori from the total energy. Only the mass bookkeeping is new:
 K_ab = Z_a² Z_b² / μ_a, with weights 1/μ_a and 1/μ_b on the two terms. The cross tensors P^{ab} and R^{ab} are built by
 `juttner/layers.parts`, which is the one-species builder with a different basis at p and at q (heavier species on the outer radial

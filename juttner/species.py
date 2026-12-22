@@ -1,4 +1,4 @@
-"""Several species, axisymmetric data (m = 0): the scheme of docs/juttner_species (species.tex), on the bases of juttner/axisym.py.
+"""Several species, axisymmetric data (m = 0): the scheme of docs/notes/juttner_species (species.tex), on the bases of juttner/axisym.py.
 
 Species a has mass ratio mu_a = m_a / m_1, charge number Z_a, density n_a, and its own four-velocity u = p / (m_a c). Its basis is
 that of juttner/axisym.py at theta_a = T / mu_a, T the common end temperature (units m_1 c^2), so the end state is exact. Coefficients

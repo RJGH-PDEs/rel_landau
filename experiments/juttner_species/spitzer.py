@@ -1,4 +1,4 @@
-"""Temperature equilibration against Spitzer: the two-species scheme in the non-relativistic limit (docs/juttner_species).
+"""Temperature equilibration against Spitzer: the two-species scheme in the non-relativistic limit (docs/notes/juttner_species).
 
 The reference, from the normalised equation of the note (eq. (2)) in the limit Phi -> (|y|^2 I - y y) / |y|^3: for two Maxwellians,
     dW_a/dt = -dW_b/dt = (4 / sqrt(2 pi)) Z_a^2 Z_b^2 n_a n_b (T_b - T_a) / (mu_a mu_b (theta_a + theta_b)^(3/2)),   theta_a = T_a / mu_a,

@@ -153,7 +153,7 @@ def parts(Xp, Xq, n_x=None, n_c=81, M=8):
         Jp = int int psi_s(p) grad psi_r(q) . Phi(p, q) grad phi_i(p),   phi_i of Xp,
         Jq = int int psi_s(p) grad psi_r(q) . Phi(p, q) grad phi_i(q),   phi_i of Xq.
     One basis: T = Jp - Jq (assemble below). Two species (juttner/species.py): Jp is P^{ab} and Jq is R^{ba} of
-    docs/juttner_species, a = the species of Xp, b = that of Xq. The radial rule has the heavier species (smaller theta) outside."""
+    docs/notes/juttner_species, a = the species of Xp, b = that of Xq. The radial rule has the heavier species (smaller theta) outside."""
     n, L = Xp.n, Xp.L; n_x = n_x or n + 36
     if Xp.theta <= Xq.theta:
         rp, rq, Wt = pairs(Xp, Xq, n_x)

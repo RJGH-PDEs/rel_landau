@@ -1,4 +1,4 @@
-"""Checks of the two-species scheme (docs/juttner_species/species.tex, juttner/species.py), axisymmetric data.
+"""Checks of the two-species scheme (docs/notes/juttner_species/species.tex, juttner/species.py), axisymmetric data.
 
     python3 experiments/juttner_species/checks.py        # ~1 min, one process
 
