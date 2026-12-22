@@ -25,6 +25,10 @@ The weight is always e^(-energy) and the radial polynomials are always polynomia
 identity mass matrix and rotations are proved once, for general θ, and hold in both limits; only the radial tensor A is computed differently.
 Today: Coulomb and relativistic solvers exist; the massless one does not yet (operator on paper, checked for round data).
 
+**A single paper for the three problems (Rodrigo, 2026-12-22, for later):** one scheme, one parameter, three equations. The limits of the basis are cited, not claimed, and the paper is about the
+solver. What decides it is the massless operator for l > 0: if it works, this is the paper; if not, the relativistic method stands alone, with the limits as a remark. The massless *Boltzmann*
+project shares the hot basis but is another operator, not a limit of this one.
+
 ## What is established
 
 | Claim | How | Where |
@@ -71,8 +75,13 @@ For isotropic f, F = 0 and A = N I: eqs. (7), (8) of Blaizot et al. without the 
 | Reference | How close |
 |---|---|
 | de Brito and Denicol, arXiv:2401.10098, footnote 5 | orthogonal polynomials for the relativistic equilibrium, "For massless particles, they reduce to the associated Laguerre polynomials" (they cite their ref. [7]). **The hot limit of such a basis is known** |
+| Metens and Balescu, Phys. Fluids B 2 (1990) 2076, below eq. (82) | their basis, for the linearised relativistic Landau operator, "in the nonrelativistic limit" becomes "the irreducible tensorial Hermite polynomials". **The cold limit is known** |
 | Gabbana, Simeoni, Succi, Tripiccione, "Relativistic lattice Boltzmann methods: theory and applications", arXiv:1909.04502 (abstract, contents) | orthogonal polynomials of the Maxwell-Jüttner weight, "a unified ... procedure ... bridging the gap between the ultra-relativistic regime ... and the non-relativistic one". **The unifying message is known for lattice Boltzmann**: low order, relaxation-time collisions |
 | Gabbana, Mendoza, Succi, Tripiccione, "Towards a unified lattice kinetic scheme for relativistic hydrodynamics", arXiv:1703.04605 (abstract) | the same programme, earlier |
+
+**What can be cited, and what cannot.** Both references orthogonalise with d³p/γ, we with d³p. Cold: γ → 1, the two agree, so the citation is enough. Hot: γ → |p| leaves a factor |v|: their
+polynomials tend to L_k^(2l+1)(|v|) and ours to L_k^(2l+2)(|v|): the same space, other functions. (de Brito and Denicol do not print the index; 2l+1 follows from their measure. Checked numerically
+for k = 1, l = 0, 1, 2 at θ = 10⁴, not kept in a script.) So: "known for d³p/γ [refs]; ours follow in the same way", with the short proof of `note.tex`.
 
 Not found so far, for the Landau equation: one Petrov-Galerkin scheme with the full nonlinear operator, exact conservation at every θ, whose basis *and*
 collision operator tend to Coulomb Landau and to massless Landau. That is the claim to test with a proper search; the limits of the
