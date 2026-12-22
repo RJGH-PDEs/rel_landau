@@ -1,4 +1,5 @@
-"""The m = 0 tensor of juttner/axisym.py, built with vector spherical harmonics instead of a quadrature in all the angles.
+"""The m = 0 tensor of juttner/axisym.py, built with vector spherical harmonics instead of a quadrature in all the angles
+(paper/audit.md, item 8).
 
 The method is that of the Coulomb paper (coulomb_landau/paper, Sec. "The quadrature" and its appendix; code coulomb_landau/landau/full.py),
 which this file follows and does not import. Only one step changes.
@@ -73,7 +74,7 @@ class Sphere:
 
 
 def layer(rp, rq, N, n_c=121, M=8):
-    """vV, vW, wV, wW, xX [nu, pair] for the relativistic kernel at the radial pairs (rp, rq) (1D arrays of the same length), nu < N."""
+    """The coefficients vV, vW, wV, wW, xX [nu, pair] of L (top of this file) for the relativistic kernel at the radial pairs (rp, rq) (1D arrays of the same length), nu < N."""
     s, ws = tanh_sinh(n_c); z, sn = 1 - s, np.sqrt(s * (2 - s))
     b = 2 * np.pi * np.arange(M) / M; cb, sb = np.cos(b), np.sin(b); wang = ws[:, None] * np.full(M, 2 * np.pi / M)   # [c, b]
     ep = np.stack(np.broadcast_arrays(sn[:, None] * cb, sn[:, None] * sb, z[:, None]), -1)                           # e' [c, b, 3]
@@ -127,7 +128,7 @@ def parts(Xp, Xq, n_x=None, n_c=121, M=8):
         Jp = int int psi_s(p) grad psi_r(q) . Phi(p, q) grad phi_i(p),   phi_i of Xp,
         Jq = int int psi_s(p) grad psi_r(q) . Phi(p, q) grad phi_i(q),   phi_i of Xq.
     One basis: T = Jp - Jq (assemble below). Two species (juttner/species.py): Jp is P^{ab} and Jq is R^{ba} of
-    docs/notes/juttner_species, a = the species of Xp, b = that of Xq. The radial rule has the heavier species (smaller theta) outside."""
+    (species, eq:ode), a = the species of Xp, b = that of Xq. The radial rule has the heavier species (smaller theta) outside."""
     n, L = Xp.n, Xp.L; n_x = n_x or 2 * n + 40
     if Xp.theta <= Xq.theta:
         rp, rq, Wt = pairs(Xp, Xq, n_x)

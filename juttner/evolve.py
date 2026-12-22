@@ -1,6 +1,6 @@
-"""The time stepper, copied from the Coulomb code (coulomb_landau, landau/evolve.py) and cut to round data.
+"""The time stepper, after the Coulomb code (coulomb_landau, landau/evolve.py), plus ETDRK4 (paper/audit.md, item 10).
 
-With f = w + g, g' = -D g + Q(g, g). Classical RK4 with the linear part exact (integrating factor), in the eigenvectors of D.
+With f = w + g, g' = -D g + Q(g, g). The linear part is exact, in the eigenvectors of D.
 Evolving g, and not f, keeps its relative accuracy when it is far below 1e-16."""
 import numpy as np
 

@@ -1,19 +1,18 @@
-"""The relativistic Landau operator for axisymmetric data (m = 0, any l), with the Juttner weight. A proof of concept beyond round data.
+"""The relativistic Landau operator for axisymmetric data (m = 0, any l).
 
-Basis (the round one, juttner/round.py, times solid harmonics):
+Basis (note, eq:basis; the constant c_l is part of the note's P_k^(l)):
   test  phi_{k,l}(p) = c_l P_k^(l)(x) |p|^l Y_l(mu),  x = (gamma - 1) / theta,  mu = cos(angle to e_z),  Y_l = sqrt(2l + 1) P_l (Legendre),
   trial psi_{k,l} = w phi_{k,l},  w = exp(-x) / Z the Juttner (a probability density).
-P_k^(l) are orthonormal for r^(2l) w r^2 dr (Lanczos, one family per l), c_l normalises, so <phi_i, psi_j> = delta_ij: the mass matrix is
-the identity, and f = sum_j f_j psi_j has f_j = int f phi_j dp. Test functions include 1 (k = l = 0), gamma (k = 1, l = 0) and
-p_z (k = 0, l = 1): mass, energy and momentum are conserved exactly with the true kernel. r^l Y_l is a polynomial in p, so the basis is smooth at 0.
+P_k^(l) are orthonormal for the probability measure proportional to r^(2l) w r^2 dr (Lanczos, one family per l), c_l normalises, so
+<phi_i, psi_j> = delta_ij (long, eq:mass): the mass matrix is the identity, and f = sum_j f_j psi_j has f_j = int f phi_j dp. The test functions include
+1 (k = l = 0), gamma (k = 1, l = 0) and p_z (k = 0, l = 1): mass, energy and momentum are conserved exactly with the true kernel (note, prop:cons).
+r^l Y_l is a polynomial in p, so the basis is smooth at 0.
 
-Weak form (main.tex, Eq. 11 with select = [test, f(p), grad g(q)]):
+Weak form (note, eq:weak and eq:ode, with p and q exchanged in the first term, hence the sign; paper/audit.md, item 2):
   T[i, s, r] = int int psi_s(p) grad psi_r(q) . Phi(p, q) (grad phi_i(p) - grad phi_i(q)) dq dp,   d/dt f_i = sum T[i, s, r] f_s f_r.
-Kernel as in juttner/round.py (Strain-Taskovic): Phi = Lambda [rho tau I - y y^T + rho (p q^T + q p^T)], y = p - q.
+The note's Q_isr is the (s, r)-symmetric part of T: T is symmetrised once it is built. Kernel: juttner/round.py.
 
-Quadrature. p: x_p by Gauss-Laguerre (alpha = 1/2), mu_p by Gauss-Legendre, its azimuth free (axisymmetry). q: in spherical coordinates
-about e_p: the radius as in the round code (split at x_p, the kink), s = 1 - e_p.e_q by tanh-sinh (the 1/|p - q| singularity), the azimuth
-beta about e_p by the trapezoid rule (periodic and a trigonometric polynomial: exact). y = p - q is formed without cancellation."""
+The tensor is built by juttner/layers.py, or by juttner/check.py, the independent check."""
 import numpy as np
 from scipy.special import roots_legendre
 
@@ -26,10 +25,12 @@ from juttner.round import Energy, orthonormal, roots_genlaguerre, values
 class AxisymOperator:
     """Q for axisymmetric data, the interface of juttner/round.py's RoundOperator: coefficients f[..., k, l], k < n, l < L
     (n and L count functions: K + 1 and L + 1 of the note, whose degrees are k <= K, l <= L).
-    n_x: radial nodes (p, and each side of q), default 2 n + 40 (paper/audit.md, F1); n_t: nodes in mu_p; n_c: in s, enough for L <= 32 (81 was not: paper/audit.md, F9); n_b: in beta. assemble = False builds the basis only.
-    builder: 'layers' (default) computes the angular integrals with vector spherical harmonics (juttner/layers.py: 1D integrals in s,
-    fast, one process; dense = False keeps only the blocks that juttner/full.py stores, X.blocks, and no dense X.T); 'quadrature' integrates over all the angles (_assemble below: the independent check, parallel over
-    `workers` processes, default all cores within half the memory). n_t, n_b and workers are for 'quadrature' only."""
+    n_x: radial nodes (p, and each side of q), default 2 n + 40 (paper/audit.md, F1); n_c: nodes in s, enough for L <= 32 (F9); n_mu: nodes of the
+    measure that defines the polynomials. assemble = False builds the basis only.
+    builder: 'layers' (default) computes the angular integrals with vector spherical harmonics (juttner/layers.py: 1D integrals in s, fast, one
+    process; dense = False keeps only the blocks that juttner/full.py stores, X.blocks, and no dense X.T); 'quadrature' integrates over all the
+    angles (juttner/check.py, parallel over `workers` processes, default all cores within half the memory). Only for 'quadrature': n_t, nodes in
+    mu_p; n_b, nodes in beta; workers; verbose."""
 
     def __init__(self, n, L, theta=1., n_x=None, n_t=None, n_c=121, n_b=None, n_mu=600, workers=None, verbose=False, assemble=True,
                  builder='layers', dense=True):

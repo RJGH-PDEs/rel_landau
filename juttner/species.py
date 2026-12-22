@@ -2,12 +2,12 @@
 
 Species a has mass ratio mu_a = m_a / m_1, charge number Z_a, density n_a, and its own four-velocity u = p / (m_a c). Its basis is
 that of juttner/axisym.py at theta_a = T / mu_a, T the common end temperature (units m_1 c^2), so the end state is exact. Coefficients
-F[a][k * L + l] (flat, as axisym). The equation (eq. (4) of the note):
+F[a][k * L + l] (flat, as axisym). The equation (species, eq:ode):
     dF^a_i/dt = sum_b K_ab sum_{s,r} ( P^{ab}_{isr} F^a_s F^b_r / mu_b - R^{ab}_{isr} F^b_s F^a_r / mu_a ),   K_ab = Z_a^2 Z_b^2 / mu_a,
     P^{ab} = int int psi^a_s(u) grad psi^b_r(v) . Phi grad phi^a_i(u),   R^{ab} = int int psi^b_s(u) grad psi^a_r(v) . Phi grad phi^a_i(v).
 For one species (mu = Z = 1) this is AxisymOperator: P^{aa} - R^{aa} = T.
 Assembly: juttner/layers.parts(X_a, X_b) gives (Jp, Jq) = (P^{ab}, R^{ba}), both on the radial pairs (a at u, b at v).
-brute() is the independent check: the same halves with a quadrature in all the angles (juttner/axisym.py's, for two bases)."""
+The independent check is juttner/check.py, brute(): the same halves with a quadrature in all the angles."""
 import math
 
 import numpy as np
@@ -89,8 +89,8 @@ def halves(Xp, Xq, n_x=None, n_c=121):
 
 class Mixture:
     """mu, Z, n: per species; T: the end temperature (default: from Juttner data at temperatures T0). n, L: basis sizes (the same for
-    every species); U: their four-velocities along z, if drifting (total momentum 0). exact = True sets the invariant rows so that the conservation of Proposition 1 holds to rounding (the residual
-    before, relative, is self.residual)."""
+    every species); U: their four-velocities along z, if drifting (total momentum 0). exact = True sets the invariant rows so that conservation
+    (species, prop:cons) holds to rounding (the residual before, relative, is self.residual)."""
 
     def __init__(self, mu, Z, n_dens, nk, L, T=None, T0=None, U=None, n_x=None, n_c=121, assemble=True, exact=True):
         self.mu, self.Z, self.n_dens = (np.asarray(v, float) for v in (mu, Z, n_dens))
@@ -117,7 +117,7 @@ class Mixture:
 
     def invariant_rows(self, a, b):
         """((k, l), c_a, c_b): the test function of momentum (u_z = phi_01 / s_1) and of energy (gamma - (1 + theta a_0) = theta b_1 phi_10)
-        is c times row (k, l), in the basis of a (Jp) and of b (Jq); the two rows must agree (Proposition 1). Mass: both rows are 0."""
+        is c times row (k, l), in the basis of a (Jp) and of b (Jq); the two rows must agree (species, prop:cons). Mass: both rows are 0."""
         out = [((1, 0), *[X.theta * X.rec[0][1][1] for X in (self.X[a], self.X[b])])]
         if self.L > 1:
             out.append(((0, 1), *[1 / (X.scale[1] * np.sqrt(3)) for X in (self.X[a], self.X[b])]))

@@ -1,0 +1,7 @@
+# The versions the golden outputs and the audit were computed with (Python 3.13.2, macOS arm64). Older ones may work: run tests/run.py.
+numpy==2.4.6
+scipy==1.18.0
+matplotlib==3.11.0
+# only for paper/audit
+sympy==1.14.0
+mpmath==1.3.0

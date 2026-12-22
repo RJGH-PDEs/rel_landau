@@ -1,22 +1,22 @@
-"""The relativistic Landau operator for round data (l = 0), and its nonrelativistic twin, with the same code.
+"""The radial basis, the kernel and the quadrature rules; and the Landau operator for round data (l = 0), with its nonrelativistic twin.
 
-Basis: Rodrigo's Petrov-Galerkin scheme (main.tex), with the weight its conclusion asks for, and the energy E as the radial variable. Test functions are polynomials P_k(x) in
-x = (E - E(0)) / theta, orthonormal for the probability measure mu = w dp, w = exp(-x) / Z; trial functions are psi_k = w P_k.
+Basis (note, eq:x and eq:basis, for l = 0): test functions are polynomials P_k(x) in x = (E - E(0)) / theta, orthonormal for the probability measure
+mu = w dp, w = exp(-x) / Z; trial functions are psi_k = w P_k.
   relativistic: E = gamma = sqrt(1 + |p|^2), w is the Juttner equilibrium at temperature theta (units m = c = 1);
   'coulomb':    E = |p|^2 / 2, w is the Gaussian; for theta = 1 this is the round space of the Coulomb paper
                (coulomb_landau, landau/radial.py): experiments/juttner_relaxation/coulomb_rates_n12.csv holds its rates, for the check.
-Then 1 and E are test functions (P_0 = 1, P_1 is linear in E): mass and energy are conserved exactly, and Q(w, w) = 0.
+Then 1 and E are test functions (P_0 = 1, P_1 is linear in E): mass and energy are conserved exactly (note, prop:cons), and Q(w, w) = 0 (prop:eq).
 
-Kernel (Strain and Taskovic's notation; main.tex, Section 2):
+Kernel (note, below eq:landau; Strain and Taskovic's notation):
   Phi = Lambda S, Lambda = (rho + 1)^2 / (g_p g_q) (rho tau)^(-3/2), S = rho tau I - (p - q)(p - q)^T + rho (p q^T + q p^T),
-  rho = g_p g_q - p.q - 1 = (|p - q|^2 + |p x q|^2) / (g_p g_q + 1 + p.q), tau = rho + 2.
+  rho = g_p g_q - p.q - 1, tau = rho + 2.
 For small momenta Phi -> (I - y y^T / |y|^2) / |y|, y = p - q: the nonrelativistic Landau kernel.
 
-Round weak form: with c = e_p . e_q,
+Round weak form (note, eq:weak, with p and q exchanged in its first term; paper/audit.md, item 2): with c = e_p . e_q,
   <Q(psi_s, psi_r), phi_i> = 8 pi^2 int int r_p^2 r_q^2 psi_s(r_p) psi_r'(r_q) int_{-1}^{1} [phi_i'(r_p) a - phi_i'(r_q) b] dc dr_q dr_p,
   a = e_q . Phi e_p, b = e_q . Phi e_q.
-Quadrature: x_p by generalized Gauss-Laguerre (alpha = 1/2); x_q split at x_p (the kink, as in the Coulomb paper): Gauss-Legendre
-in u on [0, x_p] with x_q = x_p u^2, Gauss-Laguerre in y = x_q - x_p beyond; c by tanh-sinh in s = 1 - c, for the 1/|p - q| singularity."""
+Quadrature: outer_rule in x_p, inner_rule in x_q (split at x_p, the kink, as in the Coulomb paper), c by tanh-sinh in s = 1 - c, for the
+1/|p - q| singularity."""
 import numpy as np
 from numpy.polynomial.legendre import leggauss
 from scipy.linalg import eigh_tridiagonal
@@ -59,7 +59,7 @@ class Energy:
         return r / np.sqrt(1 + r * r) if self.kind == 'relativistic' else r
 
     def jacobian(self, x):
-        """r^2 dr/dx / sqrt(x): smooth, so that a Gauss-Laguerre rule with alpha = 1/2 does int ... r^2 dr."""
+        """r^2 dr/dx / sqrt(x) (paper/audit.md, item 3; long, eq:mu): smooth, so that a Gauss-Laguerre rule with alpha = 1/2 does int ... r^2 dr."""
         r = self.r(x)
         with np.errstate(invalid='ignore', divide='ignore'):
             out = r * r * self.theta / self.slope(r) / np.sqrt(x)

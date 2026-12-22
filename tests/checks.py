@@ -5,9 +5,11 @@ import sys
 from pathlib import Path
 
 import numpy as np
+from scipy.constants import c, e, epsilon_0, m_e
 from scipy.special import kve
 
 ROOT = Path(__file__).resolve().parents[1]; sys.path.insert(0, str(ROOT))
+from juttner import units  # noqa: E402
 from juttner.axisym import AxisymOperator  # noqa: E402
 from juttner.evolve import evolve  # noqa: E402
 from juttner.full import FullOperator  # noqa: E402
@@ -114,7 +116,7 @@ def species_structure():
 def spitzer():
     """The energy-exchange rate of two cold Jüttners against Spitzer's: tests K_ab, which conservation and equilibrium cannot see."""
     out = []
-    for name, mu, Z in (('electron-proton', 1836.15267, 1.), ('electron-alpha', 7294.29954, 2.)):
+    for name, mu, Z in (('electron-proton', units.MU_PROTON, 1.), ('electron-alpha', units.MU_ALPHA, 2.)):
         d = []
         for s in (1e-3, 1e-4):
             T = (2 * s, s); M = Mixture([1, mu], [1, Z], [1, 1], 16, 2, T0=T)
@@ -125,4 +127,13 @@ def spitzer():
     return out
 
 
-CHECKS = {c.__name__: c for c in (coulomb, builders, full_small, rotation, species_cross, species_cross_cold, species_structure, spitzer)}
+def time_unit():
+    """juttner/units.time_unit: the rate checked by spitzer(), 4 / sqrt(2 pi) (T_i - T_e) / (mu T_e^(3/2)), against Braginskii's 3 (m_e / m_i) n k (T_i - T_e) / tau_e in SI."""
+    n, log, kT, dT = 1e19, 15., 100., 1.                                          # m^-3, -, eV, eV
+    tau = 3 * (4 * np.pi * epsilon_0)**2 * np.sqrt(m_e) * (kT * e)**1.5 / (4 * np.sqrt(2 * np.pi) * n * log * e**4)
+    si = 3 / units.MU_PROTON * n * dT * e / tau                                    # W / m^3
+    code = 4 / np.sqrt(2 * np.pi) * units.theta(dT) / (units.MU_PROTON * units.theta(kT)**1.5) * n * m_e * c**2 / units.time_unit(n, log)
+    return [('the time unit: energy exchange rate against Braginskii, SI', float(abs(code / si - 1)), 1e-8)]
+
+
+CHECKS = {c.__name__: c for c in (coulomb, builders, full_small, rotation, species_cross, species_cross_cold, species_structure, spitzer, time_unit)}

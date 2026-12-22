@@ -1,6 +1,7 @@
 # Audit of the mathematics
 
-Session 2 of the clean-up, 2026-12-22, on the code at `dac1160`, plus two changes: the default numbers of radial (F1) and angular (F9) nodes. One item per claim: statement, derivation
+Session 2 of the clean-up, 2026-12-22, on the code at `dac1160`, plus two changes: the default numbers of radial (F1) and angular (F9) nodes. The code locations are those after session 3
+(the clean-up of `juttner/`, which changed the numbers by at most 4e-15). One item per claim: statement, derivation
 or citation, where it is in the code, the check, the status. The equations are those of `docs/notes/juttner_note/note.tex` ("the note"),
 `note_long.tex` and `docs/notes/juttner_species/species.tex`.
 
@@ -42,7 +43,7 @@ No error of sign, constant or formula was found in the scheme, the kernel, the b
 
 | Code | Check | Status | Sign-off |
 |---|---|---|---|
-| `round.kernel`, `layers.layer`, `axisym._node` | `kernel_identities`; `kernel_code` (60 digits, \|p−q\|/\|p\| down to 1e-8: 4e-16 of γ²Λρτ; F7); `vector_harmonics` tests `layer` | symbolic; numerical; citation | |
+| `round.kernel_scalars`, used by `round.kernel`, `layers.layer`, `check.node` | `kernel_identities`; `kernel_code` (60 digits, \|p−q\|/\|p\| down to 1e-8: 4e-16 of γ²Λρτ; F7); `vector_harmonics` tests `layer` | symbolic; numerical; citation | |
 | | the original paper of Beliaev and Budker (1956) has not been read: only through Strain and Taskovic (session 4 did not get it either) | **open** | |
 
 ## 2. Weak form
@@ -125,7 +126,7 @@ generalised Gauss-Laguerre nodes. The reference has neither: moments to 110 digi
 
 | Code | Check | Status | Sign-off |
 |---|---|---|---|
-| `full.py`: `FullOperator`, `sparse_gaunt`, `harmonics` | `rotations` (random f and R: 3e-15; blocks outside the rules: 4e-15); `full_small`, `rotation` (tests) | derived; numerical | |
+| `full.FullOperator`; `harmonics.py`: `sparse_gaunt`, `harmonics` | `rotations` (random f and R: 3e-15; blocks outside the rules: 4e-15); `full_small`, `rotation` (tests) | derived; numerical | |
 
 ## 8. Vector-harmonic reduction
 
@@ -151,7 +152,7 @@ representation (V, W, X), so by Schur's lemma L acts on them by a 3×3 matrix th
 
 | Code | Check | Status | Sign-off |
 |---|---|---|---|
-| `layers.pairs`, `round.tanh_sinh` | `radial_rule_cold`, `radial_rule_unit`, `radial_rule_hot`; `node_counts`; `angular_nodes` | numerical | |
+| `round.outer_rule`, `round.inner_rule`, `layers.pairs`, `round.tanh_sinh` | `radial_rule_cold`, `radial_rule_unit`, `radial_rule_hot`; `node_counts`; `angular_nodes` | numerical | |
 | the default n_x | `default_nodes`; `audit/radial_nodes.py` | numerical for θ ≤ 1; **open** for θ ≫ 1 (F1) | |
 
 ## 10. Time stepping
@@ -164,7 +165,7 @@ g = f − w obeys g' = −Dg + Q(g, g), D diagonalised once.
 
 | Code | Check | Status | Sign-off |
 |---|---|---|---|
-| `evolve.evolve`, `etd_coefficients` | `etd_fixed_points`; `etd_code` (5e-14, −1e6 ≤ λh ≤ 0); `stepping` (order 4; a drifting Jüttner stays to 2e-16, with Lawson it moves by 5e-8; invariants unchanged at t = 400) | symbolic; numerical; F5, F6 | |
+| `evolve.steps`, `evolve.evolve`, `etd_coefficients` | `etd_fixed_points`; `etd_code` (5e-14, −1e6 ≤ λh ≤ 0); `stepping` (order 4; a drifting Jüttner stays to 2e-16, with Lawson it moves by 5e-8; invariants unchanged at t = 400) | symbolic; numerical; F5, F6 | |
 
 ## 11. Several species (appendix)
 

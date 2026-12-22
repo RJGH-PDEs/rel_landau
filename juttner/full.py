@@ -1,4 +1,4 @@
-"""The relativistic Landau operator for general data (all l and m), Jüttner basis, stored through its factorisation:
+"""The relativistic Landau operator for general data (all l and m), Jüttner basis, stored through its factorisation (long, eq:fact):
 
   Q[(k_i,l_i,m_i), (k_s,l_s,m_s), (k_r,l_r,m_r)] = A[l_i,l_s,l_r][k_i,k_s,k_r] * G[(l_i,m_i), (l_s,m_s), (l_r,m_r)],
 

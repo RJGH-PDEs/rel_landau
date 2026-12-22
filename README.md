@@ -11,6 +11,7 @@ equilibrium is a steady state.
 |---|---|
 | `juttner/` | the solver |
 | `tests/` | the regression net: golden outputs and structural checks |
+| `paper/` | the audit of the mathematics (`audit.md`) and its check scripts |
 | `experiments/` | exploratory runs, one folder each, with a README (question, answer, checks, figures) |
 | `docs/notes/` | the method note (`juttner_note`) and the several-species note (`juttner_species`), LaTeX |
 | `docs/history/` | the original proposal and first literature search |
@@ -18,20 +19,23 @@ equilibrium is a steady state.
 
 | Module of `juttner/` | What |
 |---|---|
+| `harmonics.py` | Legendre functions, spherical harmonics, selection rules, Gaunt coefficients |
 | `round.py` | the radial basis, the kernel, the quadrature rules; the operator for round data (l = 0) |
 | `axisym.py` | axisymmetric data (m = 0, any l) |
 | `layers.py` | the fast builder of the m = 0 tensor (vector spherical harmonics, 1D angular integrals) |
+| `check.py` | the slow builder of the same tensor (all the angles), the independent check |
 | `full.py` | general 3D data (all l, m): the m = 0 tensor times Gaunt coefficients |
 | `species.py` | several species, axisymmetric |
 | `evolve.py` | time stepping: ETDRK4 (`scheme='etd'`) or RK4 with an integrating factor |
-| `diagnostics.py`, `plotting.py` | relative entropy; figures |
+| `units.py` | what 1 means: momentum, temperature, density, time; conversion to eV and seconds |
+| `diagnostics.py`, `plotting.py` | relative entropy and the grids for it; figures |
 
 ## Running
 
-Python 3 with `numpy`, `scipy` and `matplotlib`. Scripts run from any folder.
+Python 3 with `numpy`, `scipy` and `matplotlib` (`requirements.txt` has the versions used; `paper/audit` also needs `sympy` and `mpmath`). Scripts run from any folder.
 
 ```bash
-python3 tests/run.py                               # all the checks, ~20 s, at most 4 processes
+python3 tests/run.py                               # all the checks, ~40 s, at most 4 processes
 python3 experiments/juttner_relaxation/run.py      # round data, a few seconds
 python3 experiments/juttner_beams/run.py mild      # two beams, axisymmetric
 ```

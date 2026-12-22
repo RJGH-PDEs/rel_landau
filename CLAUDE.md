@@ -7,14 +7,15 @@ Guidance for Claude Code (claude.ai/code) in this repository.
 Research code: a **Petrov-Galerkin spectral solver for the nonlinear relativistic Landau equation** whose weight is the Jüttner
 distribution (package `juttner/`). It is being turned into a publication and a thesis chapter, so every equation and number must be
 auditable against the code. The clean-up and audit run over several sessions; the plan is
-`~/.claude/plans/swift-launching-unicorn-of-59c41cba-9b09-45f0-8e95-d9f7e56c2242.md` (session 1, the reorganisation and `tests/`, done 2026-12-22).
+`~/.claude/plans/swift-launching-unicorn-of-59c41cba-9b09-45f0-8e95-d9f7e56c2242.md` (sessions 1 to 4 done 2026-12-22;
+next is session 5, `paper/`).
 
 `legacy/` is the earlier Gaussian-weight pipeline, **frozen**: do not develop it or import from it. Its conventions and how to run it are in
 `legacy/README.md`.
 
 ## Rules
 
-- **Run `python3 tests/run.py` before and after any change to `juttner/`** (~20 s). A refactor must reproduce the golden outputs to 1e-13.
+- **Run `python3 tests/run.py` before and after any change to `juttner/`** (~40 s). A refactor must reproduce the golden outputs to 1e-13.
   Rewrite them (`python3 tests/golden.py write [case]`) only when the numbers are meant to change, and explain it in the same commit.
 - Move first, then change: pure moves are one commit, logic changes another.
 - `juttner/` imports nothing from `legacy/` nor from the sibling repo `coulomb_landau` (code from there is copied, with a comment). The Coulomb
@@ -33,7 +34,9 @@ auditable against the code. The clean-up and audit run over several sessions; th
 
 ## The solver
 
-Units m = c = 1; θ = kT/mc²; time as the operator is written. Weight w = exp(-x)/Z, x = (γ-1)/θ, a probability density.
+Units m = c = 1; θ = kT/mc²; time as the operator is written (`units.py`: in seconds). Docstrings cite equations by LaTeX label; the key is in
+`juttner/__init__.py`, with the table paper symbol → code name. Each formula lives in one function: do not copy it into another module.
+Weight w = exp(-x)/Z, x = (γ-1)/θ, a probability density.
 - **Basis:** test φ_{k,l,m} = c_l P_k^(l)(x) |p|^l Ŷ_{l,m}, trial ψ = w φ; P_k^(l) orthonormal for |p|^{2l} w d³p, built by Lanczos from a
   Gauss-Laguerre rule. The mass matrix is the identity. 1, γ and **p** are test functions: exact conservation with the true kernel.
 - **Sizes:** `n` = K+1 radial functions, `L` = number of degrees (l < L).
@@ -41,12 +44,15 @@ Units m = c = 1; θ = kT/mc²; time as the operator is written. Weight w = exp(-
 
 | Module | Coefficients | Notes |
 |---|---|---|
-| `round.py` | f[k, 0] | l = 0; `kind='coulomb'` gives the non-relativistic operator; also the kernel, `Energy`, Lanczos and quadrature rules |
-| `axisym.py` | f[k, l] | m = 0; `builder='layers'` (default) or `'quadrature'` (all angles, the independent check) |
+| `harmonics.py` | | Legendre, real harmonics, selection rules (`triples`), Gaunt table |
+| `round.py` | f[k, 0] | l = 0; `kind='coulomb'` gives the non-relativistic operator; also the kernel (`kernel_scalars`), `Energy`, Lanczos and the quadrature rules (`outer_rule`, `inner_rule`) |
+| `axisym.py` | f[k, l] | m = 0; `builder='layers'` (default) or `'quadrature'` (`check.py`) |
 | `layers.py` | | builds the m = 0 tensor with vector spherical harmonics; the X_ν fields enter, unlike for Coulomb |
+| `check.py` | | the same tensors by a quadrature in all the angles, for one basis or two (`brute`). It checks the angular reduction only: the radial rule, the s nodes and the kernel scalars are shared with `layers.py`, and `paper/audit` checks those |
 | `full.py` | f[k, l² + l + m] | A (m = 0 blocks) times Gaunt G; stores only blocks with l_s ≥ l_r |
-| `species.py` | F[a, k L + l] | `Mixture`; axisymmetric; θ_a = T/μ_a, K_ab = Z_a² Z_b²/μ_a, weights 1/μ on the two terms; `brute` is the independent check |
-| `evolve.py` | | returns g = f - w, not f |
+| `species.py` | F[a, k L + l] | `Mixture`; axisymmetric; θ_a = T/μ_a, K_ab = Z_a² Z_b²/μ_a, weights 1/μ on the two terms |
+| `evolve.py` | | `steps` is the only stepper (also for `Mixture`); `evolve` returns g = f - w, not f |
+| `diagnostics.py` | | entropy, and `Grid`, the base of the grids of the operators |
 
 - Use `scheme='etd'` when the end state is not w (drift, other temperature): the default Lawson stepper does not keep fixed points.
 - `builder='quadrature'` with several workers spawns processes: scripts need an `if __name__ == '__main__':` guard.
