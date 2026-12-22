@@ -14,8 +14,6 @@
 \newcommand{\Id}{\mathrm{Id}}
 
 \newtheorem{prop}{Proposition}
-\theoremstyle{remark}
-\newtheorem{rem}{Remark}
 
 \title{A J\"uttner-weighted Petrov--Galerkin spectral method\\ for the relativistic Landau equation}
 \author{Rodrigo Jos\'e Gonz\'alez Hern\'andez\thanks{Oden Institute for Computational Engineering and Sciences, University of Texas at Austin, Austin, TX 78712, USA (rodrigogonzalez@utexas.edu).} \and Irene M. Gamba\thanks{Department of Mathematics and Oden Institute for Computational Engineering and Sciences, University of Texas at Austin, Austin, TX 78712, USA (gamba@math.utexas.edu).}}
@@ -99,14 +97,6 @@ $Q(w,w)=0$; hence $f_h=w$ is a steady state of~\eqref{eq:ode}.
 \begin{proof}
 $\nabla\log w=-\theta^{-1}\bp/\gamma$, so $w(\bq)\nabla w(\bp)-w(\bp)\nabla w(\bq)=-\theta^{-1}w(\bp)w(\bq)\,\bu(\bp,\bq)$, which $\Phi$ annihilates.
 \end{proof}
-
-\begin{rem}[Linearisation]
-For $f=w(1+\varepsilon h)$ the same cancellation leaves, to first order in $\varepsilon$, the bilinear form
-\[
-a(h,\phi)=\frac12\iint w(\bp)w(\bq)\big(\nabla\phi(\bp)-\nabla\phi(\bq)\big)\cdot\Phi\,\big(\nabla h(\bp)-\nabla h(\bq)\big)\dd\bp\dd\bq ,
-\]
-so writing $f_h=w+g_h$, the linear part of~\eqref{eq:ode} is $\dot g=-Ag$ with $A_{ij}=a(\phi_j,\phi_i)$. Because $\Phi$ is symmetric and positive semi-definite, $A$ is symmetric and positive semi-definite, and the invariants of Proposition~\ref{prop:cons} are in its kernel. This suggests integrating the linear part exactly, for instance with an exponential integrator.
-\end{rem}
 
 \section{Rotational structure}
 
