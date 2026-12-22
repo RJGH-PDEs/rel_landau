@@ -1,0 +1,102 @@
+file,check,what,value,bound
+tensor,radial_rule_cold,"theta = 0.01, (K+1, L) = (6, 4): n_x = 52 against panels",2.4e-14,1e-12
+tensor,radial_rule_cold,"theta = 0.01: panels, 20 against 16 nodes each",5.4e-13,1e-12
+tensor,radial_rule_cold,"theta = 0.3, (K+1, L) = (6, 4): n_x = 52 against panels",1.6e-14,1e-12
+tensor,radial_rule_cold,"theta = 0.3: panels, 20 against 16 nodes each",2.7e-14,1e-12
+tensor,radial_rule_unit,"theta = 1, (K+1, L) = (6, 4): n_x = 52 against panels",2.2e-14,1e-12
+tensor,radial_rule_unit,"theta = 1: panels, 20 against 16 nodes each",1.4e-14,1e-12
+tensor,radial_rule_hot,"theta = 10, (K+1, L) = (6, 4): n_x = 180 against panels",3.8e-14,1e-12
+tensor,radial_rule_hot,"theta = 10: panels, 20 against 16 nodes each",2.6e-14,1e-12
+tensor,radial_rule_species,"theta_a, theta_b = 0.3, 0.9: P^ab and R^ba, default n_x against panels",6.6e-15,1e-13
+tensor,radial_rule_species,"theta_a, theta_b = 0.3, 0.9: n_c = 81 against 161",7.3e-13,1e-11
+tensor,radial_rule_species,"theta_a, theta_b = 0.9, 0.3: P^ab and R^ba, default n_x against panels",5.1e-15,1e-13
+tensor,radial_rule_species,"theta_a, theta_b = 0.9, 0.3: n_c = 81 against 161",6.8e-13,1e-11
+tensor,default_nodes,"F1: theta = 0.8, K+1 = 24: n_x = n + 36, three blocks",2.0e-05,1e-04
+tensor,default_nodes,"F1: the same, only k < 12",6.4e-12,1e-11
+tensor,default_nodes,"F1: the same, n_x = 2 n + 40",6.8e-12,1e-10
+tensor,default_nodes,"F1: theta = 10, K+1 = 6: n_x = n + 36",1.1e-07,1e-06
+tensor,default_nodes,"F1: theta = 10, K+1 = 6: n_x = 2 n + 40 (still open for hot weights)",2.0e-08,1e-07
+tensor,node_counts,theta = 0.8: n_c = 81 against 161 (tanh-sinh),1.9e-14,1e-12
+tensor,node_counts,theta = 0.8: 8 against 16 azimuths,1.3e-15,1e-13
+tensor,node_counts,theta = 0.3: n_c = 81 against 161 (tanh-sinh),3.1e-14,1e-12
+tensor,node_counts,theta = 0.3: 8 against 16 azimuths,1.6e-15,1e-13
+tensor,vector_harmonics,"L[V], L[W], L[X] at a general point against the five coefficients, nu < 8",1.3e-13,1e-11
+tensor,vector_harmonics,Coulomb kernel: L[X] = 0,4.4e-14,1e-11
+tensor,vector_harmonics,relativistic kernel: xX is not 0 (1e-4 / smallest relative size),8.7e-03,1e+00
+tensor,rotations,"Q(R f) = R Q(f), random f (all l, m) and rotation R",3.3e-15,1e-12
+tensor,rotations,R acts as an orthogonal matrix,3.3e-15,1e-12
+tensor,rotations,"blocks outside the selection rules, all-angles builder",3.1e-15,1e-13
+tensor,rotations,harmonics() against scipy,5.8e-16,1e-13
+tensor,rotations,Gaunt table against the product rule,7.2e-16,1e-13
+tensor,rotations,and nothing outside it,1.6e-15,1e-13
+tensor,linearised,"theta = 0.1: asymmetry of D, l < 6",2.4e-14,1e-11
+tensor,linearised,"theta = 0.1: degrees l with a wrong number of zero rates (2, 1, 0, 0, ...) or a negative one",0.0e+00,0e+00
+tensor,linearised,"theta = 0.1: Q(w, w), before any row is set to 0",1.1e-14,1e-13
+tensor,linearised,"theta = 0.1: rows of 1, gamma, p_z as computed",6.1e-16,1e-13
+tensor,linearised,"theta = 1: asymmetry of D, l < 6",2.9e-14,1e-11
+tensor,linearised,"theta = 1: degrees l with a wrong number of zero rates (2, 1, 0, 0, ...) or a negative one",0.0e+00,0e+00
+tensor,linearised,"theta = 1: Q(w, w), before any row is set to 0",1.3e-14,1e-13
+tensor,linearised,"theta = 1: rows of 1, gamma, p_z as computed",4.9e-16,1e-13
+tensor,stepping,"ETDRK4: order at t = 1, |order - 4|",6.6e-02,4e-01
+tensor,stepping,"steady state: |Q(f, f)|",1.8e-14,1e-12
+tensor,stepping,ETDRK4 stays there with steps 10 times larger,1.4e-16,1e-11
+tensor,stepping,Lawson does not (1e-9 / distance),2.1e-02,1e+00
+tensor,stepping,"mass, momentum, energy at t = 400 against t = 0",0.0e+00,1e-12
+basis,kernel_code,"relativistic kernel against 60 digits, |p-q|/|p| down to 1e-8 (relative to gamma^2 Lambda rho tau)",4.0e-16,1e-14
+basis,kernel_code,"Coulomb kernel, the same",3.3e-16,1e-14
+basis,kernel_code,small momenta: relative distance to Coulomb at |p| ~ 1e-3,1.1e-06,1e-05
+basis,kernel_code,and it is quadratic in |p|: |ratio / 100 - 1|,9.2e-06,1e-02
+basis,recurrence_cold,"theta = 0.01, l = 0, degree <= 31: a_k, b_k against 110 digits",5.1e-15,1e-12
+basis,recurrence_cold,"theta = 0.1, l = 3, degree <= 31: a_k, b_k against 110 digits",2.6e-15,1e-12
+basis,recurrence_cold,"theta = 0.1, l = 31, degree <= 31: a_k, b_k against 110 digits",2.3e-15,1e-12
+basis,recurrence_unit,"theta = 1, l = 0, degree <= 31: a_k, b_k against 110 digits",2.6e-15,1e-12
+basis,recurrence_unit,"theta = 1, l = 7, degree <= 31: a_k, b_k against 110 digits",2.9e-15,1e-12
+basis,recurrence_unit,"theta = 1, l = 31, degree <= 31: a_k, b_k against 110 digits",2.2e-15,1e-12
+basis,recurrence_unit,"theta = 1, l = 45, degree <= 12: a_k, b_k against 110 digits",1.7e-15,1e-12
+basis,recurrence_hot,"theta = 3, l = 0, degree <= 31: a_k, b_k against 110 digits",2.3e-15,1e-12
+basis,recurrence_hot,"theta = 10, l = 0, degree <= 31: a_k, b_k against 110 digits",2.2e-15,1e-12
+basis,recurrence_hot,"theta = 10, l = 20, degree <= 31: a_k, b_k against 110 digits",2.4e-15,1e-12
+basis,basis_properties,"theta = 0.05: mass matrix - 1, (K+1, L) = (12, 9)",1.1e-14,1e-12
+basis,basis_properties,theta = 0.05: Z against 4 pi theta K_2(1/theta) e^(1/theta),4.0e-15,1e-13
+basis,basis_properties,theta = 0.05: moments() of random coefficients against integrals,1.8e-13,1e-12
+basis,basis_properties,"theta = 1: mass matrix - 1, (K+1, L) = (12, 9)",9.3e-15,1e-12
+basis,basis_properties,theta = 1: Z against 4 pi theta K_2(1/theta) e^(1/theta),7.8e-16,1e-13
+basis,basis_properties,theta = 1: moments() of random coefficients against integrals,2.0e-14,1e-12
+basis,basis_properties,"theta = 5: mass matrix - 1, (K+1, L) = (12, 9)",7.8e-15,1e-12
+basis,basis_properties,theta = 5: Z against 4 pi theta K_2(1/theta) e^(1/theta),6.7e-16,1e-13
+basis,basis_properties,theta = 5: moments() of random coefficients against integrals,1.8e-14,1e-12
+basis,basis_properties,"theta -> 0: Laguerre, alpha = l + 1/2, theta = 1e-05: a_k, b_k",2.7e-05,1e-02
+basis,basis_properties,"theta -> 0: Laguerre, alpha = l + 1/2: first order, |ratio / 10 - 1|",9.0e-05,1e-01
+basis,basis_properties,"theta -> oo: Laguerre, alpha = 2 l + 2, theta = 1000: a_k, b_k",2.0e-04,1e-02
+basis,basis_properties,"theta -> oo: Laguerre, alpha = 2 l + 2: first order, |ratio / 10 - 1|",2.3e-03,1e-01
+basis,overflow,"theta = 0.1: largest L is 65, as predicted (0 = yes)",0.0e+00,0e+00
+basis,overflow,"theta = 1: largest L is 46, as predicted (0 = yes)",0.0e+00,0e+00
+basis,overflow,"theta = 10: largest L is 36, as predicted (0 = yes)",0.0e+00,0e+00
+basis,representability,slope of log(f^2 / w) and its sign against the criterion,8.9e-16,1e-08
+basis,representability,"theta_b = 1.8 theta: |f_h|^2 with 48 against 24 functions, ratio - 1",1.0e-03,2e-02
+basis,representability,"theta_b = 2.2 theta: it diverges, 1 / ratio",3.7e-05,1e-02
+basis,etd_code,"ETDRK4 coefficients against 60 digits, -1e6 <= lambda h <= 0",4.7e-14,1e-12
+symbolic,kernel_identities,"S is the Beliaev-Budker matrix (r^2-1) I - pp - qq + r (pq + qp), r = rho + 1",0.0e+00,0e+00
+symbolic,kernel_identities,rho tau = r^2 - 1,0.0e+00,0e+00
+symbolic,kernel_identities,rho (g_p g_q + 1 + p.q) = |p-q|^2 + |p x q|^2 (the form used in the code),0.0e+00,0e+00
+symbolic,kernel_identities,"S symmetric as a matrix and in (p, q)",0.0e+00,0e+00
+symbolic,kernel_identities,S (p/g_p - q/g_q) = 0,0.0e+00,0e+00
+symbolic,kernel_identities,"S n = rho tau n, n = p x q",0.0e+00,0e+00
+symbolic,kernel_identities,"S v = |g_q p - g_p q|^2 v, v = u x n: the third eigenvalue",0.0e+00,0e+00
+symbolic,kernel_identities,rho tau = |g_q p - g_p q|^2 - |p x q|^2 (Strain-Taskovic eq. 27),0.0e+00,0e+00
+symbolic,weak_form,by parts = the symmetrised form of the note,0.0e+00,0e+00
+symbolic,weak_form,by parts = the form of the code,0.0e+00,0e+00
+symbolic,weak_form,Q_isr (note) = (T_isr + T_irs) / 2 (code),0.0e+00,0e+00
+symbolic,weak_form,the opposite sign is rejected,0.0e+00,0e+00
+symbolic,measure,gamma(r(x)) = 1 + theta x,0.0e+00,0e+00
+symbolic,measure,"r^(2l+2) dr = d mu_l, l < 6",0.0e+00,0e+00
+symbolic,measure,jacobian -> theta sqrt(2 theta) as x -> 0,0.0e+00,0e+00
+symbolic,measure,"theta -> 0: d mu_l ~ x^(l+1/2), l < 6",0.0e+00,0e+00
+symbolic,measure,"theta -> oo: d mu_l ~ x^(2l+2), l < 6",0.0e+00,0e+00
+symbolic,etd_fixed_points,"ETDRK4: stages a, b at a fixed point",0.0e+00,0e+00
+symbolic,etd_fixed_points,ETDRK4: stage c,0.0e+00,0e+00
+symbolic,etd_fixed_points,ETDRK4: the step,0.0e+00,0e+00
+symbolic,etd_fixed_points,Lawson RK4 moves off it already at stage 2,0.0e+00,0e+00
+symbolic,species_bookkeeping,momentum and energy: the pair depends on grad phi(u) - grad phi(v) only,0.0e+00,0e+00
+symbolic,species_bookkeeping,entropy: the pair gives -Za^2 Zb^2 D.Phi D,0.0e+00,0e+00
+symbolic,species_bookkeeping,mu theta equal: the bracket is parallel to V(u) - V(v),0.0e+00,0e+00

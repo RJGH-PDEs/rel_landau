@@ -25,6 +25,7 @@ auditable against the code. The clean-up and audit run over several sessions; th
 ## Layout
 
 - `juttner/`: the solver. `tests/`: `run.py` (runner), `golden.py` (golden outputs, `golden/*.npz`), `checks.py` (structural checks).
+- `paper/audit.md`: the audit of the mathematics, item by item, with its findings; `paper/audit/run.py` runs its checks (~20 s).
 - `experiments/juttner_*`: exploratory runs, each README with a status line. They run from any folder.
 - `docs/notes/juttner_note/note.tex`: the method note (method only, no numerics; `note_long.tex` has the longer proofs).
   `docs/notes/juttner_species/species.tex`: several species. `docs/history/juttner_proposal.md`: historical.
@@ -49,7 +50,9 @@ Units m = c = 1; θ = kT/mc²; time as the operator is written. Weight w = exp(-
 - Use `scheme='etd'` when the end state is not w (drift, other temperature): the default Lawson stepper does not keep fixed points.
 - `builder='quadrature'` with several workers spawns processes: scripts need an `if __name__ == '__main__':` guard.
 - Cost of the tensor, one process: N = (K+1) L = 768 in ~3.5 min and ~4 GB (dense m = 0); 3D at 32³ functions ~5.5 min and ~2.4 GB.
-- Known limits: r^(2l) overflows near L ≈ 48; data must satisfy f/√w ∈ L² (`experiments/juttner_bump/README.md`); very cold runs with
+  Both times were measured with the old n_x = n + 36; expect about twice as long with the present default.
+- Known limits: r^(2l) overflows, largest L = 65, 46, 36 at θ = 0.1, 1, 10; the default n_x = 2n + 40 (n + 36 until 2026-12-22) is too few for θ ≫ 1
+  (`paper/audit.md`, F1); data must satisfy f/√w ∈ L² (`experiments/juttner_bump/README.md`); very cold runs with
   several species drift by ~5e-10 (stiff rounding).
 
 ## References (read-only)
