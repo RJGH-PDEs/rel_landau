@@ -468,6 +468,7 @@ $16\times14$ & \val{f0.16} & \val{end.16} & \val{proj.16} & \val{neg.16} & \val{
 \item The equation and the kernel~\cite{beliaev1956relativistic,strain2019entropy}. The weak form and conservation through $\Phi\bu=0$~\cite{hirvijoki2017conservative}.
 \item Petrov--Galerkin with weighted trial functions and the invariants as test functions~\cite{Gamba_2018}; for this equation with a general weight, our manuscript~\cite{gonzalez2026petrov}.
 \item \textbf{The basis.} Polynomials in the energy times irreducible tensors, orthogonal for the J\"uttner distribution, are the basis of the relativistic method of moments~\cite{denicol2012derivation,debrito2024method}. They use the measure $\dd^3p/\gamma$ and we use $\dd^3p$: same spaces, different polynomials.
+\item \textbf{The basis with this operator, linearised.} Metens and Balescu~\cite{metens1990relativistic} already used such a basis (their eqs.~(73)--(82)) with the full relativistic kernel for electron--electron collisions. They compute transport coefficients: linear theory, 14 moments, tensors up to rank 2, matrix elements in closed form.
 \item An identity mass matrix by orthogonality for $w$ and not $w^2$~\cite{LuShi2026}. The factorisation $Q=A\,G$~\cite{hanke2023,hiemstra2026wigner}. Lanczos, tanh--sinh, ETDRK4.
 \end{itemize}
 
@@ -475,12 +476,10 @@ $16\times14$ & \val{f0.16} & \val{end.16} & \val{proj.16} & \val{neg.16} & \val{
 
 \paragraph{What we have not found elsewhere.}
 \begin{enumerate}\setlength\itemsep{1pt}
-\item \textbf{This basis for the nonlinear relativistic Landau operator.} The consequence is the real difference from the grid solvers: they conserve energy by modifying the kernel or by adding constraints; here the kernel is unmodified, because $\gamma$ is a test function. And the equilibrium is an exact steady state.
+\item \textbf{This basis for the \emph{nonlinear} relativistic Landau operator}, as a numerical method with any number of functions. The word \emph{nonlinear} is needed, because of~\cite{metens1990relativistic}. The consequence is the real difference from the grid solvers: they conserve energy by modifying the kernel or by adding constraints; here the kernel is unmodified, because $\gamma$ is a test function. And the equilibrium is an exact steady state.
 \item \textbf{The reduction~\eqref{eq:five}--\eqref{eq:pole} for this kernel}, which is not a function of $\bp-\bq$. The argument is standard (Schur's lemma); the application seems to be new. The presence of $\bX$ is not a relativistic novelty: it also appears for Stokes flow~\cite{CoronaVeerapaneni2018}. It is Coulomb that lacks it.
 \item Runs with data that have no symmetry axis (Appendix~\ref{app:explore}).
 \end{enumerate}
-
-\paragraph{What could change this.} Metens and Balescu (Phys.\ Fluids B 2 (1990) 2076) use ``a new moment method'' for the linear relativistic operator. We have only read the abstract. If their basis is polynomials in the energy, point 1 must insist on the word \emph{nonlinear}, and they must be cited there.
 
 \appendix
 \section{What could be explored next}\label{app:explore}

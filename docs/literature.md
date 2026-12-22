@@ -17,6 +17,7 @@
 3. **What those two do not have is the unmodified kernel.** Both conserve energy by changing the arguments of the kernel (a discrete velocity in place of p/γ). Ours
    conserves because γ is a test function. This is the difference to state.
 4. **The basis is known.** Energy polynomials times irreducible tensors, orthogonal for the Jüttner weight, by Gram-Schmidt: Denicol et al. (2012). Ours is that basis, up to the measure (below).
+   **It was also used before with this operator, linearised: Metens and Balescu (1990).** So the claim is for the *nonlinear* operator only.
 5. The density theorem (audit, item 4) has a citation. The original Beliaev-Budker paper is still unread (audit, item 1).
 
 ## Ingredients
@@ -29,6 +30,7 @@
 | Petrov-Galerkin: trial = weight × test, invariants as test functions | Gamba, Rjasanow, J. Comput. Phys. 366 (2018) 341 | details; content from our notes | nothing |
 | The same for relativistic Landau, general weight | González Hernández, Gamba, Huang (manuscript) | our own | earlier work of Rodrigo |
 | Polynomials in the energy × irreducible tensors, orthogonal for the Jüttner weight | Denicol, Niemi, Molnár, Rischke, Phys. Rev. D 85 (2012) 114047 (erratum 91, 039902), arXiv:1202.4551; de Brito, Denicol, Phys. Rev. D 110 (2024) 036017, arXiv:2401.10098, eqs. (4)-(15) | searched; read: secs. I to IV | using it as the Petrov-Galerkin basis of the nonlinear *Landau* operator |
+| The same kind of basis with the *linearised* relativistic Landau operator | Metens, Balescu, Phys. Fluids B 2 (1990) 2076, eqs. (73)-(82), app. A | read: secs. I, II, IV, V, VIII, app. A, C | the nonlinear operator, any number of functions, a numerical method |
 | Orthogonal polynomials for the Jüttner weight in plasma physics | Suzuki, arXiv:0806.0898 (2008), app. B: polynomials in p_z, not in γ; collisionless equilibria; tends to Hermite when cold | read: sec. II in part, app. B in part | nothing |
 | Change of variables x = (γ−1)/θ | implicit in "polynomials in the energy", above | as above | saying that it is what puts γ in the test space of *this* scheme |
 | Identity mass matrix by orthogonality for W, not W² | Lu, Shi, Phys. Rev. C 113 (2026) 034917, arXiv:2507.14243, eqs. (14)-(16): massless Boltzmann, trial and dual functions | read: around eq. (14); the rest from `rel_boltz/docs/prior_work.md` | nothing |
@@ -52,6 +54,11 @@
 
 **Denicol's basis and ours.** They orthogonalise for dK = d³k/k⁰, we for d³p: the weights differ by a factor γ. The spaces are the same for each degree in γ and each l; the polynomials
 differ. Their "equations of motion for the moments" are the same pairing as our Petrov-Galerkin scheme. The convergence study of de Brito and Denicol is massless, in Bjorken flow, with relaxation-time collisions.
+
+**Metens and Balescu in detail.** They expand f = f0 (1 + χ), f0 a Jüttner, in H = S_q^(n)(ξ) × (irreducible tensor of rank q in the momentum), with ξ the energy over T and S_q^(n) a polynomial of
+degree n ("relativistic Sonine polynomial"), orthonormal for f0 d³p/p⁰ by Gram-Schmidt: the measure of Denicol, so the same spaces as ours. The operator is Beliaev-Budker, complete for electron-electron
+collisions; electron-ion collisions use the Landau kernel with heavy ions. Linear transport only, 14 moments (at most 3 scalar, 2 vector, 1 tensor function). The electron-electron matrix elements are
+in closed form with Bessel functions, eqs. (95), (96), (98): a possible independent check of our linearised operator at l = 0, 1, 2 (not done).
 
 ## Solvers for the nonlinear relativistic Landau equation
 
@@ -77,21 +84,21 @@ withdrew the conclusion**: linear elements suffice if the kernel is modified. If
 > Conservative solvers for the nonlinear relativistic Landau equation exist on grids, in two [Daniel et al.] and in three [Shiroto and Sentoku] momentum dimensions, and have been
 > formulated for finite elements [Hirvijoki]. They conserve energy by nonlinear constraints or by modifying the collision kernel at the discrete level. Expansions in polynomials of the energy, orthogonal with
 > respect to the Jüttner distribution, are classical in the relativistic method of moments [Denicol et al.; de Brito and Denicol], where they are used with Boltzmann or relaxation-time
-> collision terms. Here we use such a basis in a Petrov-Galerkin method for the relativistic Landau operator. Since 1, **p** and γ are then test functions, mass, momentum and energy are
+> collision terms; Metens and Balescu used such a basis with the linearised relativistic Landau operator, to compute transport coefficients with 14 moments. Here we use one in a Petrov-Galerkin method for the
+> nonlinear operator. Since 1, **p** and γ are then test functions, mass, momentum and energy are
 > conserved with the unmodified kernel, and the Jüttner distribution is an exact steady state. We have not found this basis used for the nonlinear relativistic Landau operator before.
 
 For the paper with the numerics, one more sentence: *"We reduce the angular integrals, for a kernel that is not a function of p − q, to one-dimensional ones with vector spherical harmonics; we have not found this
 reduction for the relativistic kernel."*
 
-**May be said, with "we have not found":** the basis for this operator; the reduction in `layers.py`; runs with data that have no symmetry axis (the four blobs).
+**May be said, with "we have not found":** the basis for the *nonlinear* operator (always with this word); the reduction in `layers.py`; runs with data that have no symmetry axis (the four blobs).
 
 **Do not say:** first 3D solver; first exactly conservative solver; new basis; new factorisation; new spectral gap; that energy conservation was an open problem.
 
 ## Still to read (Rodrigo: library access)
 
-1. **Metens, Balescu, Phys. Fluids B 2 (1990) 2076-2090, doi:10.1063/1.859428. The one that could change the paragraph.** Abstract only: "a new moment method", full Beliaev-Budker operator, linear transport. If
-   its basis is energy polynomials, then "for the relativistic Landau operator" must become "for the *nonlinear* relativistic Landau operator" everywhere, and it must be cited. The last sentence of the paragraph above already
-   says "nonlinear", but the one on the method of moments ("used with Boltzmann or relaxation-time collision terms") would then be wrong. A search summary of Pike and Rose (PRE 93 (2016) 053208) says "Hermite polynomials"; not verified, the PDF did not download.
+1. ~~Metens, Balescu (1990)~~: read on 2026-12-22, see "Metens and Balescu in detail". Still open from that search: a search summary of Pike and Rose (PRE 93 (2016) 053208) says
+   "Hermite polynomials"; not verified, the PDF did not download.
 2. Beliaev and Budker (1956): the original, for audit item 1.
 3. Shkarofsky (1997): to cite for the nonlinear harmonics; no risk seen in the abstract.
 4. Lifshitz and Pitaevskii, *Physical Kinetics*: the relativistic collision integral.
@@ -105,6 +112,7 @@ Theory to cite if needed: Strain, Guo, Comm. Math. Phys. 251 (2004) 263 (details
 - Introduction: say that the existing schemes modify the kernel, and cite Hirvijoki (2019) next to Hirvijoki and Adams (2017).
 - "The radial polynomials": cite Lu and Shi for the identity mass matrix (audit, F4).
 - Say that Denicol's measure has the extra factor 1/γ.
+- Introduction, "used there for Boltzmann-type collision terms": add Metens and Balescu (1990), who used it with the linearised relativistic Landau operator.
 
 ## How the search was done (2026-12-22)
 
