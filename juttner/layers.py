@@ -16,7 +16,8 @@ radial pairs (r_p, r_q) and the degrees nu, instead of the angles of p and q for
 
 The rest is the Coulomb paper's assembly: J = J_p - J_q, J_p in closed form with the Gaunt integrals G0 = int Y_i Y_s Y_r and
 G1 = int Y_s grad_S Y_i . grad_S Y_r; J_q through the coefficients of sigma_j = d_j phi_i F_r on V_nu, W_nu; then the radial sums.
-Radial nodes and basis are those of juttner/axisym.py (x_p by Gauss-Laguerre, x_q split at x_p)."""
+Radial nodes and basis are those of juttner/axisym.py (x_p by Gauss-Laguerre, x_q split at x_p). parts() allows a different basis at
+p and at q (two species, juttner/species.py)."""
 import numpy as np
 from numpy.polynomial.legendre import leggauss
 
@@ -131,23 +132,37 @@ def allowed(li, ls, lr):
     return (li + ls + lr) % 2 == 0 and abs(ls - lr) <= li <= ls + lr
 
 
-def assemble(X, n_x=None, n_c=81, M=8, blocks=False):
-    """The tensor T[i, s, r] of juttner/axisym.py, by vector spherical harmonics. X: an AxisymOperator (its basis).
-    blocks = False: dense, flat index k L + l, as computed (not yet symmetric in (s, r)). blocks = True: only what juttner/full.py
-    stores, {(l_i, l_s, l_r): [k_i, k_s, k_r]} for the allowed triples with l_s >= l_r, symmetric in (s, r), invariant rows set to 0,
-    and the size of those rows before (relative): about 1/8 of the dense memory, the rest is never formed."""
-    n, L, e = X.n, X.L, X.energy; n_x = n_x or n + 36
-    xp, wp = roots_genlaguerre(n_x, .5); wp = wp * e.jacobian(xp) / X.Z; rp_nodes = e.r(xp)
+def pairs(Xo, Xi, n_x):
+    """Radial pairs (r_o, r_i) and weights w_o r_o^2 dr_o w_i r_i^2 dr_i, the outer variable of the basis Xo, the inner of Xi.
+    x_o by Gauss-Laguerre (alpha = 1/2); x_i split at the kink |u_i| = |u_o|, i.e. theta_i x_i = theta_o x_o: Gauss-Legendre in v on
+    [0, a] (x_i = a v^2), Gauss-Laguerre beyond. For one basis (Xo = Xi) this is the rule of juttner/axisym.py."""
+    eo, ei = Xo.energy, Xi.energy
+    xo, wo = roots_genlaguerre(n_x, .5); wo = wo * eo.jacobian(xo) / Xo.Z; ro = eo.r(xo)
     u, wu = leggauss(n_x); u, wu = (u + 1) / 2, wu / 2
     yq, wy = roots_laguerre(n_x)
-    xq = np.concatenate([np.r_[a * u**2, a + yq] for a in xp]); rq = e.r(xq)
-    dxq = np.concatenate([np.r_[2 * a * u * wu * np.exp(-a * u**2), np.exp(-a) * wy] for a in xp])
-    wq = dxq * rq**2 * e.theta / e.slope(rq) / X.Z
-    rp = np.repeat(rp_nodes, 2 * n_x); Wt = np.repeat(wp, 2 * n_x) * wq             # w(p) r_p^2 dr_p w(q) r_q^2 dr_q at the pairs
+    cut = xo * (eo.theta / ei.theta)
+    xi = np.concatenate([np.r_[a * u**2, a + yq] for a in cut]); ri = ei.r(xi)
+    dxi = np.concatenate([np.r_[2 * a * u * wu * np.exp(-a * u**2), np.exp(-a) * wy] for a in cut])
+    wi = dxi * ri**2 * ei.theta / ei.slope(ri) / Xi.Z
+    return np.repeat(ro, 2 * n_x), ri, np.repeat(wo, 2 * n_x) * wi
+
+
+def parts(Xp, Xq, n_x=None, n_c=81, M=8):
+    """raw(l_i, l_s, l_r) -> (Jp, Jq) [k_i, k_s, k_r], the two halves of the weak form with psi_s of the basis Xp at p and
+    grad psi_r of the basis Xq at q:
+        Jp = int int psi_s(p) grad psi_r(q) . Phi(p, q) grad phi_i(p),   phi_i of Xp,
+        Jq = int int psi_s(p) grad psi_r(q) . Phi(p, q) grad phi_i(q),   phi_i of Xq.
+    One basis: T = Jp - Jq (assemble below). Two species (juttner/species.py): Jp is P^{ab} and Jq is R^{ba} of
+    docs/juttner_species, a = the species of Xp, b = that of Xq. The radial rule has the heavier species (smaller theta) outside."""
+    n, L = Xp.n, Xp.L; n_x = n_x or n + 36
+    if Xp.theta <= Xq.theta:
+        rp, rq, Wt = pairs(Xp, Xq, n_x)
+    else:
+        rq, rp, Wt = pairs(Xq, Xp, n_x)
     N = 2 * L + 2
     vV, vW, wV, wW, xX = (np.concatenate(v, 1) for v in zip(*[layer(rp[j:j + 2 * n_x], rq[j:j + 2 * n_x], N, n_c, M)
                                                            for j in range(0, len(rp), 2 * n_x)]))
-    A, B, C, xr = X.radial(rp); Aq, Bq, Cq, xrq = X.radial(rq)                    # [l, k, pair]
+    A, B, C, xr = Xp.radial(rp); Aq, Bq, Cq, xrq = Xq.radial(rq)                  # [l, k, pair]
     ls_ = np.arange(L)[:, None, None]
     dR_p, Rr_p = B + ls_ * C, C                                                     # R', R / r at p (R = A)
     dR_q, Rr_q = Bq + ls_ * Cq, Cq
@@ -165,7 +180,7 @@ def assemble(X, n_x=None, n_c=81, M=8, blocks=False):
         return pot[lr]
 
     def raw(li, ls, lr):
-        """[k_i, k_s, k_r]: the integral with psi_s at p and grad psi_r at q (J_p - J_q, then the radial sums)."""
+        """J_p and J_q, then the radial sums."""
         a, b = a_q[lr], b_q[lr]; cV, cW = potential(lr)
         Cf = ang.fields(li, lr)
         G0 = np.sum(ang.w * ang.Y[li] * ang.Y[ls] * ang.Y[lr])
@@ -176,9 +191,25 @@ def assemble(X, n_x=None, n_c=81, M=8, blocks=False):
             S = S + twice * ((CV * FV[ls]) @ vV + (CV * FW[ls]) @ vW + (CW * FV[ls]) @ wV + (CW * FW[ls]) @ wW)
             if CX:
                 S = S + twice * ((CX[0] * ang.FX[ls]) @ xX)
+        Tq = 0
         for i_, test_part in enumerate((dR_q[li], Rr_q[li])):
-            Tp -= test_part[:, None] * (a * S[i_, 0] + b * S[i_, 1])
-        return (Tp @ AW[ls].T).transpose(0, 2, 1)
+            Tq = Tq + test_part[:, None] * (a * S[i_, 0] + b * S[i_, 1])
+        return (Tp @ AW[ls].T).transpose(0, 2, 1), (Tq @ AW[ls].T).transpose(0, 2, 1)
+
+    return raw
+
+
+def assemble(X, n_x=None, n_c=81, M=8, blocks=False):
+    """The tensor T[i, s, r] of juttner/axisym.py, by vector spherical harmonics. X: an AxisymOperator (its basis).
+    blocks = False: dense, flat index k L + l, as computed (not yet symmetric in (s, r)). blocks = True: only what juttner/full.py
+    stores, {(l_i, l_s, l_r): [k_i, k_s, k_r]} for the allowed triples with l_s >= l_r, symmetric in (s, r), invariant rows set to 0,
+    and the size of those rows before (relative): about 1/8 of the dense memory, the rest is never formed."""
+    n, L = X.n, X.L
+    halves = parts(X, X, n_x, n_c, M)
+
+    def raw(li, ls, lr):
+        Jp, Jq = halves(li, ls, lr)
+        return Jp - Jq
 
     if not blocks:
         T = np.zeros((n, L, n, L, n, L))                                            # [k_i, l_i, k_s, l_s, k_r, l_r]

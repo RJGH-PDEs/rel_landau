@@ -1,0 +1,123 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath, amssymb, amsthm, mathtools}
+\usepackage{hyperref}
+\usepackage{cite}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\bp}{\mathbf{p}}
+\newcommand{\bq}{\mathbf{q}}
+\newcommand{\bu}{\mathbf{u}}
+\newcommand{\bv}{\mathbf{v}}
+\newcommand{\bV}{\mathbf{V}}
+\newcommand{\dd}{\,\mathrm{d}}
+\newcommand{\Id}{\mathrm{Id}}
+
+\newtheorem{prop}{Proposition}
+\theoremstyle{remark}
+\newtheorem*{rem}{Remark}
+
+\title{Several species with the J\"uttner-weighted Petrov--Galerkin method\\ \normalsize Working note}
+\author{}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\noindent This note extends the scheme of the J\"uttner note (\texttt{docs/juttner\_note}) from one species to several. The extension needs no new idea: each species gets the basis of the one-species scheme, at its own temperature parameter, and the proofs of conservation and of the equilibrium go through with the same kernel identity. What has to be checked is the bookkeeping of the masses, which is done here.
+
+\section{The equation}
+
+Species $a=1,\dots,S$ have mass $m_a$ and charge $Z_ae$. In physical momenta the relativistic Landau (Beliaev--Budker) equation~\cite{beliaev1956relativistic} is $\partial_t f_a=\sum_bQ_{ab}(f_a,f_b)$,
+\[
+Q_{ab}(f_a,f_b)(\bp)=C_{ab}\,\nabla_p\cdot\int_{\R^3}U_{ab}(\bp,\bq)\big(f_b(\bq)\nabla_pf_a(\bp)-f_a(\bp)\nabla_qf_b(\bq)\big)\dd\bq ,
+\]
+with $C_{ab}\propto Z_a^2Z_b^2\ln\Lambda_{ab}$, and $U_{ab}(\bp,\bq)=\Phi(\bp/m_ac,\ \bq/m_bc)$, where $\Phi$ is the kernel of Strain and Taskovi\'c~\cite{strain2019entropy} used in the one-species note: the kernel is a function of the two \emph{four-velocities}, and the masses enter only through them. (With $r=\gamma_u\gamma_v-\bu\cdot\bv$ the relative Lorentz factor, $\rho=r-1$, $\rho\tau=r^2-1$, and $\Phi$ is the Beliaev--Budker kernel.)
+
+\paragraph{Each species in its own four-velocity.} Let $\bu=\bp/m_ac$ for species $a$ and $g_a(\bu)=(m_ac)^3f_a(\bp)$, so that $\int g_a\dd\bu=n_a$. With $\nabla_p=(m_ac)^{-1}\nabla_u$, $\nabla_q=(m_bc)^{-1}\nabla_v$ and $f_b(\bq)\dd\bq=g_b(\bv)\dd\bv$,
+\[
+\partial_tg_a=\frac{C_{ab}}{c^2}\,\frac1{m_a}\,\nabla_u\cdot\int\Phi(\bu,\bv)\Big(\frac1{m_a}\,g_b(\bv)\nabla_ug_a(\bu)-\frac1{m_b}\,g_a(\bu)\nabla_vg_b(\bv)\Big)\dd\bv .
+\]
+Take species $1$ as the reference ($\mu_a=m_a/m_1$, $Z_1=1$, equal Coulomb logarithms), densities in units of a density $n_0$, and time in units of $m_1^2c^2/(C_{11}n_0)$. Then
+\begin{equation}\label{eq:Qab}
+Q_{ab}(g_a,g_b)(\bu)=K_{ab}\,\nabla_u\cdot\int\Phi(\bu,\bv)\Big(\frac{g_b(\bv)\nabla g_a(\bu)}{\mu_a}-\frac{g_a(\bu)\nabla g_b(\bv)}{\mu_b}\Big)\dd\bv,
+\qquad K_{ab}=\frac{Z_a^2Z_b^2}{\mu_a}.
+\end{equation}
+For $S=1$, $\mu_1=Z_1=1$, this is the one-species equation in the units $m=c=1$ of the other note. The masses appear in three places only: the weights $1/\mu_a$, $1/\mu_b$ of the two terms, the prefactor $K_{ab}$, and, below, the temperature parameters of the bases. Note
+\begin{equation}\label{eq:kappa}
+\mu_aK_{ab}=Z_a^2Z_b^2=\mu_bK_{ba}.
+\end{equation}
+
+\paragraph{The kernel identity.} With $\bV(\bu)=\bu/\gamma_u$ (the velocity over $c$, the same function for every species), $\Phi(\bu,\bv)\big(\bV(\bu)-\bV(\bv)\big)=0$, and $\Phi$ is symmetric in $(\bu,\bv)$ and as a matrix.
+
+\paragraph{Weak form.} For a test function $\phi$ of species $a$, integrating by parts and exchanging $\bu$ and $\bv$ in the first term,
+\begin{equation}\label{eq:weak}
+\int Q_{ab}\,\phi\dd\bu
+=K_{ab}\iint g_a(\bu)\nabla g_b(\bv)\cdot\Phi\,\frac{\nabla\phi(\bu)}{\mu_b}\dd\bu\dd\bv
+-K_{ab}\iint g_b(\bu)\nabla g_a(\bv)\cdot\Phi\,\frac{\nabla\phi(\bv)}{\mu_a}\dd\bu\dd\bv .
+\end{equation}
+
+\section{The scheme}
+
+\paragraph{Bases.} Species $a$ gets the basis of the one-species note at a temperature parameter $\theta_a$: $x_a=(\gamma_u-1)/\theta_a$, $w_a=e^{-x_a}/Z_a$, test functions $\phi^a_{klm}=P^{(l)}_k(x_a)\,|\bu|^lY_{lm}$, trial functions $\psi^a=w_a\phi^a$, $\int\phi^a_i\psi^a_j\dd\bu=\delta_{ij}$. The polynomials $P^{(l)}_k$ depend on $\theta_a$. Each test space contains $1$, $u_1,u_2,u_3$ and $\gamma_u=1+\theta_ax_a$.
+
+\paragraph{Semi-discrete scheme.} With $g_a=\sum_jf^a_j\psi^a_j$ and~\eqref{eq:weak},
+\begin{equation}\label{eq:ode}
+\frac{\dd f^a_i}{\dd t}=\sum_bK_{ab}\sum_{s,r}\Big(\frac{1}{\mu_b}\,P^{ab}_{isr}f^a_sf^b_r-\frac{1}{\mu_a}\,R^{ab}_{isr}f^b_sf^a_r\Big),
+\end{equation}
+\[
+P^{ab}_{isr}=\iint\psi^a_s(\bu)\,\nabla\psi^b_r(\bv)\cdot\Phi(\bu,\bv)\nabla\phi^a_i(\bu)\dd\bu\dd\bv,\qquad
+R^{ab}_{isr}=\iint\psi^b_s(\bu)\,\nabla\psi^a_r(\bv)\cdot\Phi(\bu,\bv)\nabla\phi^a_i(\bv)\dd\bu\dd\bv .
+\]
+In both, $\psi_s$ sits at the first variable and $\nabla\psi_r$ at the second; the test function sits at the first variable in $P$ and at the second in $R$. For one species, $P^{aa}-R^{aa}$ is the tensor $T_{isr}$ of the code (\texttt{juttner/axisym.py}), whose $(s,r)$-symmetric part is $Q_{isr}$ of the other note. For two species, the pair $(a,b)$ needs $P^{ab}$, $R^{ab}$, $P^{ba}$, $R^{ba}$; $P^{ab}$ and $R^{ba}$ are integrals over the same pairs of species (first variable in $a$, second in $b$), as are $P^{ba}$ and $R^{ab}$.
+
+\begin{prop}[Conservation]\label{prop:cons}
+For $K\ge1$, $L\ge1$ the solution of~\eqref{eq:ode} conserves the mass of each species, $\int g_a\dd\bu$, the total momentum $\sum_a\mu_a\int\bu\,g_a\dd\bu$ and the total energy $\sum_a\mu_a\int\gamma_u\,g_a\dd\bu$ exactly, with the kernel unmodified.
+\end{prop}
+\begin{proof}
+Mass: $\nabla1=0$, so the row of $1$ vanishes in every $P^{ab}$ and $R^{ab}$. Momentum and energy: test species $a$ with $\mu_a\phi$ and species $b$ with $\mu_b\phi$, where $\phi=u_k$ (then $\nabla\phi=\mathbf e_k$) or $\phi=\gamma_u$ (then $\nabla\phi=\bV$). By~\eqref{eq:weak} and~\eqref{eq:kappa}, the terms $Q_{ab}$ and $Q_{ba}$ contribute, with $\kappa=Z_a^2Z_b^2$,
+\[
+\frac{\kappa}{\mu_b}\iint g_a(\bu)\nabla g_b(\bv)\cdot\Phi\big(\nabla\phi(\bu)-\nabla\phi(\bv)\big)
++\frac{\kappa}{\mu_a}\iint g_b(\bu)\nabla g_a(\bv)\cdot\Phi\big(\nabla\phi(\bu)-\nabla\phi(\bv)\big).
+\]
+For $\phi=u_k$ the bracket is $0$; for $\phi=\gamma_u$ it is $\bV(\bu)-\bV(\bv)$, which $\Phi$ annihilates. The case $a=b$ is the one-species proof.
+\end{proof}
+At the level of the tensors: the momentum and energy rows of $\mu_aK_{ab}P^{ab}/\mu_b$ and of $\mu_bK_{ba}R^{ba}/\mu_b$ cancel, entry by entry, because they are the same integral (momentum) or differ by an integrand that vanishes pointwise (energy). The weights $1/\mu$ and the prefactor $K_{ab}=Z_a^2Z_b^2/\mu_a$ are exactly what makes this cancellation work, which is a check on~\eqref{eq:Qab}.
+
+\begin{prop}[Equilibrium]\label{prop:eq}
+If $\mu_a\theta_a=\mu_b\theta_b$ for all $a,b$, i.e.\ $\theta_a=T/(m_ac^2)$ for a common temperature $T$, then $g_a=n_aw_a$ is a steady state of~\eqref{eq:ode} for any densities $n_a$. If $\mu_a\theta_a\ne\mu_b\theta_b$, then $Q_{ab}(w_a,w_b)\ne0$ in general.
+\end{prop}
+\begin{proof}
+$\nabla w_a=-w_a\bV/\theta_a$, so the bracket in~\eqref{eq:Qab} is $-w_a(\bu)w_b(\bv)\big(\bV(\bu)/(\mu_a\theta_a)-\bV(\bv)/(\mu_b\theta_b)\big)$. It is annihilated by $\Phi$ when $\mu_a\theta_a=\mu_b\theta_b$; otherwise it is not, since $\Phi\bV(\bu)\ne0$ in general.
+\end{proof}
+
+\paragraph{Entropy.} For the equation~\eqref{eq:Qab} (not the scheme), $\sum_a\int g_a\log g_a\dd\bu$ does not increase: with $\phi=\log g_a$ in~\eqref{eq:weak} and $\mathbf A=\nabla\log g_a(\bu)$, $\mathbf B=\nabla\log g_b(\bv)$, $\mathbf D=\mathbf A/\mu_a-\mathbf B/\mu_b$, the terms $Q_{ab}$ and $Q_{ba}$ give together, by~\eqref{eq:kappa},
+\[
+-Z_a^2Z_b^2\iint g_a(\bu)g_b(\bv)\,\Big(\frac{\mathbf A}{\mu_a}\cdot\Phi\mathbf D-\frac{\mathbf B}{\mu_b}\cdot\Phi\mathbf D\Big)
+=-Z_a^2Z_b^2\iint g_ag_b\,\mathbf D\cdot\Phi\mathbf D\le0 ,
+\]
+since $\Phi$ is positive semidefinite. This is a third place where $K_{ab}=Z_a^2Z_b^2/\mu_a$ and the weights $1/\mu$ have to be exactly these. Its trace in the scheme: the operator of~\eqref{eq:ode} linearised about the end state of Proposition~\ref{prop:eq} is symmetric and positive semidefinite in the inner product $\sum_a|F^a|^2/n_a$ (the second variation of the entropy, by the identity mass matrix), up to quadrature.
+
+\paragraph{Choice of the $\theta_a$.} As for one species, the end state is known in advance: for data at rest it is the J\"uttner distribution of each species at a common temperature $T$, fixed by the conserved total energy,
+\[
+\sum_a\mu_an_a\Big(\frac{K_1(\mu_a/T)}{K_2(\mu_a/T)}+\frac{3T}{\mu_a}\Big)=\sum_a\mu_a\int\gamma_ug_a(0)\dd\bu ,
+\]
+($T$ in units of $m_1c^2$), whose left side increases with $T$. Taking $\theta_a=T/\mu_a$ makes the end state exact in the basis (Proposition~\ref{prop:eq}). It also makes the bases of two species of equal mass identical, whatever their initial temperatures.
+
+\begin{rem}[Identical species]
+If species $a$ and $b$ have the same mass and charge and $\theta_a=\theta_b$, the two have the same basis, $P^{ab}=P^{aa}$, $R^{ab}=R^{aa}$, and summing~\eqref{eq:ode} over $a$ and $b$ gives the one-species scheme for $g_a+g_b$. This is a check of the bookkeeping of~\eqref{eq:ode}; it does not test the cross tensors for different bases.
+\end{rem}
+
+\section{Implementation}
+
+\paragraph{Rotations.} Each of $P^{ab}$, $R^{ab}$ is a rotation-invariant trilinear form, so each factorises as in the one-species note, $A^{l_il_sl_r}_{k_ik_sk_r}G_{(l_im_i),(l_sm_s),(l_rm_r)}$, with the same Gaunt coefficients, and only $m=0$ is computed. The difference from one species is that $s$ and $r$ belong to different species, so there is no symmetry in $(s,r)$ to halve the storage of the cross blocks.
+
+\paragraph{Angular integrals.} For fixed radii $|\bu|$, $|\bv|$ the angular integrals involve only $\Phi$, which is the same for every pair of species. The vector spherical harmonic coefficients of \texttt{juttner/layers.py} are therefore unchanged, as functions of the pair of radii.
+
+\paragraph{Radial integrals.} The integrand has a kink where $|\bu|=|\bv|$, that is where $\theta_ax_a=\theta_bx_b$. For one species the inner variable is split at the outer node. For two species with $\theta_a\ll\theta_b$ (species $a$ heavier), splitting $x_b$ at $\theta_ax_a/\theta_b$ puts the kink at small $x_b$, well inside the support of $w_b$, while splitting $x_a$ at $\theta_bx_b/\theta_a$ would put it, for most outer nodes, far in the tail of $w_a$, where a Gauss--Legendre rule on $[0,\theta_bx_b/\theta_a]$ sees almost none of the weight. So the outer variable is that of the heavier species, whichever variable of $P$ or $R$ it is.
+
+\paragraph{Time scales.} For electrons and ions at equal temperature the self-collision times are in the ratio $1:\sqrt{\mu_i}$ and the exchange of energy between the species takes $\sim\mu_i$ electron collision times. The linear part of~\eqref{eq:ode} is then stiff, which the exponential integrator handles; runs to equilibrium are long for the real mass ratio.
+
+\bibliographystyle{plain}
+\bibliography{../juttner_note/note}
+\end{document}

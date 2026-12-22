@@ -36,6 +36,9 @@ processes: scripts need an `if __name__ == '__main__':` guard) is the independen
 and `src/` does not import it; keep it that way. It imports nothing from `coulomb_landau` either: the Coulomb check reads
 `experiments/juttner_relaxation/coulomb_rates_n12.csv`. Scripts run from any folder (`python3 experiments/juttner_relaxation/run.py`).
 Status, checks and literature: `experiments/juttner_relaxation/README.md` and `docs/juttner_proposal.md`.
+Several species (2026-12-21, axisymmetric, dense): `juttner/species.py` (`Mixture`), derivation `docs/juttner_species/species.tex`
+(each species in its own four-velocity, basis at theta_a = T / mu_a, K_ab = Z_a^2 Z_b^2 / mu_a, weights 1/mu on the two terms); cross
+tensors from `layers.parts(X_a, X_b)` (heavier species on the outer radial variable); checks and runs in `experiments/juttner_species/`.
 
 ## Running things
 

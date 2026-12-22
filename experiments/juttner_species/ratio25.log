@@ -1,0 +1,10 @@
+ratio25: mass ratios (1.0, 25.0), charges (1.0, 1.0), densities (1.0, 1.0); T0 = (0.4, 0.15), U = (+0.2000, -0.0174) (total momentum 0)
+K+1 = 10, L+1 = 8 (160 functions): end T = 0.3148504530 (theta = 0.31485, 0.01259); tensors 2 s, run 13 s to t = 85 (slowest rate 3.52e-01)
+   moments: mass change 3e-14, total momentum 2e-15, total energy change 2e-14 (relative); asymmetry of D 3e-14
+   temperatures: 0.4216, 0.1525 at t = 0 -> 0.3148504530, 0.3148504530 (end state 0.3148504530); <u_z>: +0.4417, -0.0177 -> +8e-17, +4e-17
+   entropy 0.5610 -> 6.6e-27, rises 0 times; negative mass at most 2e-05; distance to the end state 1.298 -> 1.1e-13
+K+1 = 14, L+1 = 12 (336 functions): end T = 0.3148504530 (theta = 0.31485, 0.01259); tensors 9 s, run 119 s to t = 85 (slowest rate 3.51e-01)
+   moments: mass change 4e-15, total momentum 8e-16, total energy change 1e-15 (relative); asymmetry of D 3e-14
+   temperatures: 0.4216, 0.1525 at t = 0 -> 0.3148504530, 0.3148504530 (end state 0.3148504530); <u_z>: +0.4417, -0.0177 -> +6e-17, +3e-17
+   entropy 0.5601 -> 7.5e-27, rises 0 times; negative mass at most 8e-07; distance to the end state 1.298 -> 1.2e-13
+(10, 8) against (14, 12): f differs by at most 5e-03 (relative, L^2(1/w)); temperatures by 3e-04

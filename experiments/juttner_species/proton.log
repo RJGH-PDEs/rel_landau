@@ -1,0 +1,10 @@
+proton: mass ratios (1.0, 1836.15267), charges (1.0, 1.0), densities (1.0, 1.0); T0 = (0.4, 0.15), U = (+0.2000, -0.0002) (total momentum 0)
+K+1 = 10, L+1 = 8 (160 functions): end T = 0.3153217035 (theta = 0.31532, 0.00017); tensors 2 s, run 38 s to t = 5041 (slowest rate 5.95e-03)
+   moments: mass change 3e-13, total momentum 3e-13, total energy change 3e-13 (relative); asymmetry of D 3e-14
+   temperatures: 0.4216, 0.1500 at t = 0 -> 0.3153217035, 0.3153217035 (end state 0.3153217035); <u_z>: +0.4417, -0.0002 -> -3e-16, -2e-16
+   entropy 0.5429 -> 1.3e-24, rises 0 times; negative mass at most 4e-05; distance to the end state 1.279 -> 1.6e-12
+K+1 = 14, L+1 = 12 (336 functions): end T = 0.3153217035 (theta = 0.31532, 0.00017); tensors 9 s, run 341 s to t = 5041 (slowest rate 5.95e-03)
+   moments: mass change 2e-13, total momentum 9e-14, total energy change 2e-13 (relative); asymmetry of D 3e-14
+   temperatures: 0.4216, 0.1500 at t = 0 -> 0.3153217035, 0.3153217035 (end state 0.3153217035); <u_z>: +0.4417, -0.0002 -> -9e-17, -5e-17
+   entropy 0.5420 -> 9.1e-25, rises 0 times; negative mass at most 9e-07; distance to the end state 1.279 -> 1.4e-12
+(10, 8) against (14, 12): f differs by at most 3e-03 (relative, L^2(1/w)); temperatures by 2e-05
