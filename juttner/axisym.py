@@ -38,7 +38,7 @@ def legendre(L, mu):
 
 class AxisymOperator:
     """Q for axisymmetric data, the interface of juttner/round.py's RoundOperator: coefficients f[..., k, l], k < n, l < L.
-    n_x: radial nodes (p, and each side of q); n_t: nodes in mu_p; n_c: in s; n_b: in beta. assemble = False builds the basis only.
+    n_x: radial nodes (p, and each side of q), default 2 n + 40 (paper/audit.md, F1); n_t: nodes in mu_p; n_c: in s; n_b: in beta. assemble = False builds the basis only.
     builder: 'layers' (default) computes the angular integrals with vector spherical harmonics (juttner/layers.py: 1D integrals in s,
     fast, one process; dense = False keeps only the blocks that juttner/full.py stores, X.blocks, and no dense X.T); 'quadrature' integrates over all the angles (_assemble below: the independent check, parallel over
     `workers` processes, default all cores within half the memory). n_t, n_b and workers are for 'quadrature' only."""
@@ -55,13 +55,13 @@ class AxisymOperator:
         self.invariants = [self.flat(0, 0), self.flat(1, 0), self.flat(0, 1)] if L > 1 else [0, 1]
         if assemble and builder == 'layers' and not dense:                 # for juttner/full.py: the blocks only
             from juttner.layers import assemble as by_layers
-            self.blocks, self.residual = by_layers(self, n_x or n + 36, n_c, blocks=True)
+            self.blocks, self.residual = by_layers(self, n_x or 2 * n + 40, n_c, blocks=True)
             return
         if assemble and builder == 'layers':
             from juttner.layers import assemble as by_layers
-            self.T = by_layers(self, n_x or n + 36, n_c)
+            self.T = by_layers(self, n_x or 2 * n + 40, n_c)
         elif assemble:                                                      # before the grid: the workers get a copy of self
-            self.T = self._assemble(n_x or n + 36, n_t or 2 * L + 6, n_c, n_b or 2 * L + 10, workers, verbose)
+            self.T = self._assemble(n_x or 2 * n + 40, n_t or 2 * L + 6, n_c, n_b or 2 * L + 10, workers, verbose)
         self.grid = Grid(self, x, m0)
         if not assemble:                                                    # the basis only (to evaluate saved coefficients)
             return

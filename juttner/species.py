@@ -208,7 +208,7 @@ def brute(Xp, Xq, n_x=None, n_t=None, n_c=81, n_b=None):
     """(Jp, Jq) as halves(), by a quadrature in all the angles (AxisymOperator._node, with the basis Xp at p and Xq at q): the
     independent check of the cross tensors. p outside, q split at the kink (theta_q x_q = theta_p x_p); one process, small sizes."""
     n, L = Xp.n, Xp.L; N = n * L
-    n_x, n_t, n_b = n_x or n + 36, n_t or 2 * L + 6, n_b or 2 * L + 10
+    n_x, n_t, n_b = n_x or 2 * n + 40, n_t or 2 * L + 6, n_b or 2 * L + 10
     ep_, eq_ = Xp.energy, Xq.energy
     xp, wp = roots_genlaguerre(n_x, .5); wp = wp * ep_.jacobian(xp) / Xp.Z; rp = ep_.r(xp)
     mp, wm = roots_legendre(n_t)
