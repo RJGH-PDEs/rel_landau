@@ -1,6 +1,7 @@
-"""The experiment of paper/main.tex (Section "One experiment"): two unequal beams relax to a drifting Juttner. Units m = c = 1.
+"""The experiment of paper/main.tex (Section "One experiment: two beams"): two unequal beams relax to a drifting Juttner. Units m = c = 1.
 
-    python3 paper/experiment.py        (~2 min, 4 processes)  ->  data/beams.csv, figures/beams.pdf
+    python3 paper/experiment.py        (~2 min, 4 processes)  ->  data/beams.csv, beams_exact.csv, beams_curves.npz, figures/beams.pdf
+    python3 paper/experiment.py replot   the figure again, from data/ (instant)
 
 f0 = 0.7 J(+u) + 0.3 J(-u), J(U) the Juttner at temperature theta_b drifting along z with four-velocity U, mass 1 each. The end state is the drifting
 Juttner with the same mass, momentum and energy, known in closed form (Bessel functions); it is not the weight w. Errors are in L^2(1/w), relative,
@@ -31,6 +32,7 @@ BEAMS = ((.7, U), (.3, -U))
 SIZES, REF = ((8, 6), (10, 8), (12, 10), (14, 12), (16, 14)), (24, 20)  # (K + 1, number of degrees l)
 TIMES = np.unique(np.r_[0, np.geomspace(.01, 150, 130), .5, 2, 8])
 SHOTS = (0, .5, 2, 8, 150)
+Z_AXIS = np.linspace(-3, 4, 351)                                       # p_z, for the cuts
 
 h = lambda th: kve(3, 1 / th) / kve(2, 1 / th)                          # enthalpy per particle
 
@@ -97,27 +99,31 @@ def main():
     write(HERE / 'data' / 'beams.csv', ['n', 'L', 'f0_error', 'dist_start', 'dist_end', 'end_projection', 'moments_error', 'moments_drift', 'time_error', 'H_start', 'H_end',
                                         'H_rise', 'negative', 'Q_end', 'invariant_rows', 'build_s', 'run_s'], rows)
     write(HERE / 'data' / 'beams_exact.csv', ['momentum', 'energy', 'U_end', 'theta_end'], [(P, E, Ue, te)])
-    figure(rows, runs, Ue, te)
+    X = AxisymOperator(*SIZES[-1], THETA, assemble=False); f = runs[SIZES[-1]][0]; r, mu = abs(Z_AXIS), np.where(Z_AXIS < 0, -1., 1.)
+    w = np.exp(-(np.sqrt(1 + r * r) - 1) / THETA) / X.Z
+    np.savez_compressed(HERE / 'data' / 'beams_curves.npz', cuts=[w * X.ratio_at(f[abs(TIMES - t).argmin()], r, mu) for t in SHOTS], dist=[runs[s][1] for s in SIZES])
+    figure()
 
 
-def figure(rows, runs, Ue, te):
-    X = AxisymOperator(*SIZES[-1], THETA, assemble=False); f = runs[SIZES[-1]][0]; fig, (A, B, C) = panels(3, w=13, h=3.7)
-    z = np.linspace(-3, 4, 351); r, mu = abs(z), np.where(z < 0, -1., 1.); w = np.exp(-(np.sqrt(1 + r * r) - 1) / THETA) / X.Z
-    for t, c in zip(SHOTS, RAMP):
-        A.plot(z, w * X.ratio_at(f[abs(TIMES - t).argmin()], r, mu), color=c, lw=2, label=f'$t = {t:g}$')
-    A.plot(z, np.exp(log_f0(r, mu)), color=INK, lw=1, ls=':', label='exact $f_0$'); A.plot(z, np.exp(log_juttner(r, mu, Ue, te)), color=INK, lw=1, ls='--', label='exact end state')
-    A.set(xlabel='$p_z$  ($p_x = p_y = 0$)', title='(a) $f$ along the axis of the beams'); A.set_ylim(0); A.legend(frameon=False, fontsize=8)
-    for (n, L), c in zip(SIZES, RAMP):
-        B.semilogy(TIMES, runs[n, L][1], color=c, lw=2, label=f'{n} × {L}')
-    B.set(xlabel='$t$', title='(b) distance to the exact end state'); B.legend(frameon=False, fontsize=8, title='radial × angular', title_fontsize=8)
-    N = [r[0] * r[1] for r in rows]
-    for j, c, m, name in ((2, BLUE, 'o', '$f_0$, projected'), (4, AQUA, 's', f'end state, at $t = {TIMES[-1]:g}$')):
-        C.semilogy(N, [r[j] for r in rows], color=c, marker=m, ms=6, lw=2, label=name)
-    C.set(xlabel='number of functions', title='(c) error, relative, in $L^2(1/w)$'); C.legend(frameon=False, fontsize=8)
+def figure():
+    rows, exact = (np.genfromtxt(HERE / 'data' / name, delimiter=',', names=True) for name in ('beams.csv', 'beams_exact.csv'))
+    curves = np.load(HERE / 'data' / 'beams_curves.npz'); z = Z_AXIS; r, mu = abs(z), np.where(z < 0, -1., 1.)
+    fig, (A, B, C) = panels(3, w=9.6, h=3.5)
+    for t, cut, c in zip(SHOTS, curves['cuts'], RAMP):
+        A.plot(z, cut, color=c, lw=2, label=f'$t = {t:g}$')
+    A.plot(z, np.exp(log_f0(r, mu)), color=INK, lw=1, ls=':', label='exact $f_0$'); A.plot(z, np.exp(log_juttner(r, mu, exact['U_end'], exact['theta_end'])), color=INK, lw=1, ls='--', label='exact end state')
+    A.set(xlabel='$p_z$  ($p_x = p_y = 0$)', title='(a) $f$ along the beam axis'); A.set_ylim(0, .062); A.legend(frameon=False, fontsize=8.5, ncols=2, loc='upper center', columnspacing=1, handlelength=1.6)
+    for (n, L), dist, c in zip(SIZES, curves['dist'], RAMP):
+        B.semilogy(TIMES, dist, color=c, lw=2, label=f'{n} × {L}')
+    B.set(xlabel='$t$', title='(b) distance to the end state'); B.legend(frameon=False, fontsize=8.5)
+    N = rows['n'] * rows['L']
+    for j, c, m, name in (('f0_error', BLUE, 'o', '$f_0$, projected'), ('dist_end', AQUA, 's', f'end state, at $t = {TIMES[-1]:g}$')):
+        C.semilogy(N, rows[j], color=c, marker=m, ms=6, lw=2, label=name)
+    C.set(xlabel='number of functions', title='(c) relative error'); C.set_ylim(top=1); C.legend(frameon=False, fontsize=8.5)
     for a in (A, B, C):
         a.tick_params(labelcolor=INK2)
     save(fig, HERE / 'figures' / 'beams.pdf')
 
 
 if __name__ == '__main__':
-    main()
+    figure() if 'replot' in sys.argv else main()

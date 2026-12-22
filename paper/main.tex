@@ -1,7 +1,7 @@
 \documentclass[11pt]{article}
 \usepackage[letterpaper,left=1.9cm,textwidth=13.3cm,marginparsep=0.4cm,marginparwidth=5.2cm,top=2.3cm,bottom=2.3cm]{geometry}
 \usepackage[T1]{fontenc}
-\usepackage{lmodern,amsmath,amssymb,amsthm,mathtools,booktabs,graphicx,xcolor,cite,etoolbox}
+\usepackage{lmodern,amsmath,amssymb,amsthm,mathtools,array,booktabs,graphicx,xcolor,cite,etoolbox}
 \usepackage[hidelinks]{hyperref}
 
 % --- links to the code: \impl[eq:label]{module.function,...}{audit:check,tests:check,...}. paper/check.py verifies every name.
@@ -137,7 +137,7 @@ There are no boundary terms: at infinity $f$ decays exponentially and $\Phi$ gro
 \paragraph{The form of the note.} Exchanging $\bp$ and $\bq$ changes the sign of the bracket and not $\Phi$. Averaging the two versions,
 \impl[eq:weak]{}{audit:weak_form}
 \begin{equation}\label{eq:weak}
-\int Q(f,f)\phi\dd\bp=-\frac12\iint\big(\nabla\phi(\bp)-\nabla\phi(\bq)\big)\cdot\Phi\,\big(f(\bq)\nabla f(\bp)-f(\bp)\nabla f(\bq)\big)\dd\bp\dd\bq .
+\begin{aligned}\int Q(f,f)\phi\dd\bp=-\frac12\iint&\big(\nabla\phi(\bp)-\nabla\phi(\bq)\big)\\[-4pt]&\cdot\Phi\,\big(f(\bq)\nabla f(\bp)-f(\bp)\nabla f(\bq)\big)\dd\bp\dd\bq .\end{aligned}
 \end{equation}
 This one shows conservation and the sign of the entropy production.
 
@@ -221,8 +221,8 @@ As $\theta\to0$ with $\bp=\sqrt\theta\,\mathbf v$, $\dd\mu_l\propto x^{l+1/2}e^{
 
 Insert $f=\sum_jf_j\psi_j$ and $\phi=\phi_i$ in~\eqref{eq:weakcode}. By~\eqref{eq:mass},\impl[eq:ode]{axisym.AxisymOperator,layers.assemble}{tests:builders,tests:axisym_layers}
 \begin{equation}\label{eq:ode}
-\frac{\dd f_i}{\dd t}=\sum_{s,r}T_{isr}f_sf_r,\qquad
-T_{isr}=\iint\psi_s(\bp)\,\nabla\psi_r(\bq)\cdot\Phi\,\big(\nabla\phi_i(\bp)-\nabla\phi_i(\bq)\big)\dd\bp\dd\bq .
+\begin{gathered}\frac{\dd f_i}{\dd t}=\sum_{s,r}T_{isr}f_sf_r,\\
+T_{isr}=\iint\psi_s(\bp)\,\nabla\psi_r(\bq)\cdot\Phi\,\big(\nabla\phi_i(\bp)-\nabla\phi_i(\bq)\big)\dd\bp\dd\bq .\end{gathered}
 \end{equation}
 The index order is always $[i,s,r]$: test, $f(\bp)$, $\nabla f(\bq)$. Only the part symmetric in $(s,r)$ matters, and inserting the expansion in~\eqref{eq:weak} instead gives exactly that part:\impl[eq:Q]{axisym.AxisymOperator}{audit:weak_form}
 \begin{equation}\label{eq:Q}
@@ -282,11 +282,10 @@ $\rho$ and $\Lambda$ depend on $|\bp|,|\bq|$ and $\bp\cdot\bq$ only, so $\Phi(R\
 \begin{equation}\label{eq:fact}
 Q_{(k_il_im_i),(k_sl_sm_s),(k_rl_rm_r)}=A^{l_il_sl_r}_{k_ik_sk_r}\,G_{(l_im_i),(l_sm_s),(l_rm_r)},
 \end{equation}
-with $G=\int_{S^2}Y_{l_im_i}Y_{l_sm_s}Y_{l_rm_r}\dd\sigma$. $A$ does not depend on the $m$'s, so it follows from the axisymmetric entries,\impl[eq:A]{full.FullOperator}{tests:full_small}
-\begin{equation}\label{eq:A}
+with $G=\int_{S^2}Y_{l_im_i}Y_{l_sm_s}Y_{l_rm_r}\dd\sigma$. $A$ does not depend on the $m$'s, so it follows from the axisymmetric entries,\begin{equation}\label{eq:A}
 A^{l_il_sl_r}_{k_ik_sk_r}=Q_{(k_il_i0),(k_sl_s0),(k_rl_r0)}\big/G_{(l_i0),(l_s0),(l_r0)} .
 \end{equation}
-The full 3D operator costs one axisymmetric quadrature. By the symmetry in $(s,r)$ only $l_s\ge l_r$ is stored, and those blocks count twice in the product when $l_s\neq l_r$. In particular $D$ is block diagonal, one $k\times k$ matrix per $l$, the same for all $m$. For random data and a random rotation, $Q(Rf)=RQ(f)$ to \val{rotation}.
+The full 3D operator costs one axisymmetric quadrature.\impl[eq:A]{full.FullOperator}{tests:full_small} By the symmetry in $(s,r)$ only $l_s\ge l_r$ is stored, and those blocks count twice in the product when $l_s\neq l_r$. In particular $D$ is block diagonal, one $k\times k$ matrix per $l$, the same for all $m$. For random data and a random rotation, $Q(Rf)=RQ(f)$ to \val{rotation}.
 
 \section{The quadrature}\label{sec:quad}
 
@@ -380,7 +379,7 @@ Conservation cannot tell (Proposition~\ref{prop:cons}), so there are other refer
 
 \medskip
 \begin{center}\small
-\begin{tabular}{@{}p{6.1cm}ll@{}}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{6.1cm}ll@{}}
 \toprule
 What is compared & Error & Check\\\midrule
 all angles by a direct 3D angular rule, against~\eqref{eq:five}--\eqref{eq:Jq} & bound \val{buildersbound} & \code{tests:builders}\\
@@ -403,7 +402,7 @@ With $f=w+g$ the system is $\dot g=-Dg+Q(g,g)$. $D$ is diagonalised once, block 
 With $c=-\lambda h$ and $q=h(e^{c/2}-1)/c$,
 \begin{equation}\label{eq:etd}
 \begin{gathered}
-a=e^{c/2}y+qN(y),\qquad b=e^{c/2}y+qN(a),\qquad d=e^{c/2}a+q\,(2N(b)-N(y)),\\
+a=e^{c/2}y+qN(y),\qquad b=e^{c/2}y+qN(a),\\ d=e^{c/2}a+q\,(2N(b)-N(y)),\\
 y^+=e^cy+f_1N(y)+2f_2\,(N(a)+N(b))+f_3N(d),
 \end{gathered}
 \end{equation}
@@ -423,17 +422,17 @@ At a steady state $hN(y)=-cy$. So $a=e^{c/2}y-(e^{c/2}-1)y=y$, and in the same w
 
 \paragraph{The step} is $h=\min(\tfrac12,\max(0.01,\,0.01\,t))$, with $t$ the start of the current output interval, reduced so that a whole number of steps fits.
 
-\section{One experiment: two beams relax to a drifting equilibrium}
+\section{One experiment: two beams}
 
 \impl{}{experiment.py}
 \paragraph{Set-up.} $f_0=0.7\,J(+u)+0.3\,J(-u)$, with $J(U)$ the J\"uttner of mass $1$ at temperature $\theta_b=0.6$ drifting along $z$ with four-velocity $U$, and $u=0.5$. The basis has $\theta=0.8$. The end state is known: it is the drifting J\"uttner with the mass, momentum and energy of $f_0$. Per unit mass a J\"uttner $J(U)$ at $\theta$ has
 \[
 \text{momentum}=h_\theta U,\qquad\text{energy}=h_\theta U_0-\theta/U_0,\qquad h_\theta=K_3(1/\theta)/K_2(1/\theta),
 \]
-which gives $U_{\rm end}=\val{Uend}$ and $\theta_{\rm end}=\val{thetaend}$. It is \emph{not} the weight: other temperature, and it drifts. So the scheme does not contain the answer, and this tests everything above for $m=0$: the basis, the tensor, conservation and the stepper.
+which gives $U_{\rm end}=\val{Uend}$ and $\theta_{\rm end}=\val{thetaend}$. It is \emph{not} the weight: other temperature, and it drifts. So the scheme does not contain the answer, and this tests everything above for $m=0$: the basis, the tensor, conservation and the stepper. Figure~\ref{fig:beams} and the table show the result.
 
 \begin{figure}[h]
-\hspace*{-0.2cm}\makebox[\textwidth][l]{\includegraphics[width=18.3cm]{figures/beams.pdf}}
+\noindent\makebox[\textwidth][l]{\includegraphics[width=18.3cm]{figures/beams.pdf}}
 \caption{Two beams, $t\in[0,150]$. (a) $16\times14$ functions, with the exact start and end. (b) Distance to the exact end state, for five sizes. (c) Convergence. Errors are relative, in $L^2(1/w)$, and include the part of the exact functions outside the space.}\label{fig:beams}
 \end{figure}
 
@@ -488,7 +487,7 @@ $16\times14$ & \val{f0.16} & \val{end.16} & \val{proj.16} & \val{neg.16} & \val{
 
 Nothing here is needed for the method. Results in \code{experiments/} are exploratory, and most were computed with the older, smaller numbers of nodes (findings F1 and F9 of \code{paper/audit.md}): they must be run again before being quoted.
 
-\begin{description}\setlength\itemsep{3pt}
+\begin{description}\setlength\itemsep{3pt}\raggedright
 \item[General 3D data.] \emph{Have:} four blobs without a symmetry axis, up to $32^3$ functions (\code{experiments/juttner_blobs}). \emph{Question:} sharp blobs are resolved slowly; how does the cost compare with a grid at the same error?
 \item[Fast beams, bump on tail.] \emph{Have:} the criterion~\eqref{eq:rep}, and an example outside the space (\code{experiments/juttner_bump}). \emph{Question:} a larger $\theta$, a drifting weight, or two centres? Each gives up something: a drifting weight keeps the invariants in the test space but breaks the rotational structure.
 \item[Several species.] \emph{Have:} the scheme with masses and charges (\code{docs/notes/juttner_species}, \code{species.Mixture}), conservation, and the energy exchange rate of electrons and protons against Spitzer's formula (\code{tests:spitzer}). \emph{Question:} real mass ratios for long times; species in 3D.
