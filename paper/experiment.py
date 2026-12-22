@@ -25,7 +25,7 @@ HERE = Path(__file__).resolve().parent; sys.path.insert(0, str(HERE.parent))
 from juttner.axisym import AxisymOperator  # noqa: E402
 from juttner.diagnostics import entropy  # noqa: E402
 from juttner.evolve import evolve  # noqa: E402
-from juttner.plotting import AQUA, BLUE, INK, INK2, RAMP, panels, save, write  # noqa: E402
+from juttner.plotting import AQUA, BLUE, GRID, INK, INK2, RAMP, panels, save, write  # noqa: E402
 
 U, THETA_B, THETA = .5, .6, .8                                          # the beams; the basis
 BEAMS = ((.7, U), (.3, -U))
@@ -108,20 +108,21 @@ def main():
 def figure():
     rows, exact = (np.genfromtxt(HERE / 'data' / name, delimiter=',', names=True) for name in ('beams.csv', 'beams_exact.csv'))
     curves = np.load(HERE / 'data' / 'beams_curves.npz'); z = Z_AXIS; r, mu = abs(z), np.where(z < 0, -1., 1.)
-    fig, (A, B, C) = panels(3, w=9.6, h=3.5)
+    fig, _ = panels(1, w=7, h=5.2); fig.clear(); ax = fig.subplot_mosaic('AA;BC')      # printed at the width of the text, 13.3 cm
+    A, B, C = (ax[k] for k in 'ABC')
     for t, cut, c in zip(SHOTS, curves['cuts'], RAMP):
         A.plot(z, cut, color=c, lw=2, label=f'$t = {t:g}$')
     A.plot(z, np.exp(log_f0(r, mu)), color=INK, lw=1, ls=':', label='exact $f_0$'); A.plot(z, np.exp(log_juttner(r, mu, exact['U_end'], exact['theta_end'])), color=INK, lw=1, ls='--', label='exact end state')
-    A.set(xlabel='$p_z$  ($p_x = p_y = 0$)', title='(a) $f$ along the beam axis'); A.set_ylim(0, .062); A.legend(frameon=False, fontsize=8.5, ncols=2, loc='upper center', columnspacing=1, handlelength=1.6)
+    A.set(xlabel='$p_z$  ($p_x = p_y = 0$)', title='(a) $f$ along the beam axis'); A.set_ylim(0, .048); A.legend(frameon=False, fontsize=8.5, loc='upper right')
     for (n, L), dist, c in zip(SIZES, curves['dist'], RAMP):
-        B.semilogy(TIMES, dist, color=c, lw=2, label=f'{n} × {L}')
-    B.set(xlabel='$t$', title='(b) distance to the end state'); B.legend(frameon=False, fontsize=8.5)
+        B.semilogy(TIMES, dist, color=c, lw=2); B.text(TIMES[-1], 1.4 * dist[-1], f'{n} × {L}', color=INK2, fontsize=8.5, ha='right', va='bottom')
+    B.set(xlabel='$t$', title='(b) distance to the end state')
     N = rows['n'] * rows['L']
     for j, c, m, name in (('f0_error', BLUE, 'o', '$f_0$, projected'), ('dist_end', AQUA, 's', f'end state, at $t = {TIMES[-1]:g}$')):
         C.semilogy(N, rows[j], color=c, marker=m, ms=6, lw=2, label=name)
     C.set(xlabel='number of functions', title='(c) relative error'); C.set_ylim(top=1); C.legend(frameon=False, fontsize=8.5)
     for a in (A, B, C):
-        a.tick_params(labelcolor=INK2)
+        a.grid(color=GRID, lw=.8); a.set_axisbelow(True); a.tick_params(labelcolor=INK2)
     save(fig, HERE / 'figures' / 'beams.pdf')
 
 
