@@ -16,8 +16,8 @@ from scipy.special import kve
 
 from juttner.axisym import AxisymOperator
 from juttner.diagnostics import entropy
-from juttner.evolve import etd_coefficients, perturbation
-from juttner.harmonics import allowed
+from juttner.evolve import perturbation, steps
+from juttner.harmonics import triples
 from juttner.layers import parts
 
 
@@ -81,7 +81,7 @@ def halves(Xp, Xq, n_x=None, n_c=121):
     """Dense (Jp, Jq) [i, s, r] (flat k L + l) of layers.parts: Jp = P^{ab}, Jq = R^{ba} for a = Xp, b = Xq."""
     n, L = Xp.n, Xp.L; raw = parts(Xp, Xq, n_x, n_c)
     Jp, Jq = np.zeros((2, n, L, n, L, n, L))
-    for li, ls, lr in ((i, s, r) for i in range(L) for s in range(L) for r in range(L) if allowed(i, s, r)):
+    for li, ls, lr in triples(L):
         Jp[:, li, :, ls, :, lr], Jq[:, li, :, ls, :, lr] = raw(li, ls, lr)
     N = n * L
     return Jp.reshape(N, N, N), Jq.reshape(N, N, N)
@@ -193,12 +193,4 @@ class Mixture:
         to = lambda g: V.T @ (g.reshape(S * N) / s)
         back = lambda y: (V @ y * s).reshape(S, N)
         quad = lambda y: to(self(back(y)))
-        y, t, out = to(F0 - E), 0., [np.array(F0)]
-        for end in times[1:]:
-            m = int(np.ceil((end - t) / min(h_max, max(h_min, .01 * t)) * refine)); h = (end - t) / m; e = np.exp(-lam * h / 2)
-            q, f1, f2, f3 = (h * c for c in etd_coefficients(-lam * h))
-            for _ in range(m):
-                Nu = quad(y); a_ = e * y + q * Nu; Na = quad(a_); b_ = e * y + q * Na; Nb = quad(b_)
-                c_ = e * a_ + q * (2 * Nb - Nu); y = e * e * y + f1 * Nu + 2 * f2 * (Na + Nb) + f3 * quad(c_)
-            out.append(back(y) + E); t = end
-        return np.array(out)
+        return np.array([np.array(F0)] + [back(y) + E for y in steps(quad, lam, to(F0 - E), times, refine, 'etd', h_min, h_max)])

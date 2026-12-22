@@ -17,7 +17,7 @@ for v in ('VECLIB_MAXIMUM_THREADS', 'OMP_NUM_THREADS', 'OPENBLAS_NUM_THREADS', '
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 GOLDEN_BOUND = 1e-13                                                    # relative to the largest entry of each array
-ORDER = ('species_cross', 'rotation', 'builders', 'axisym_quadrature', 'spitzer', 'species_structure')    # the longest first
+ORDER = ('builders', 'axisym_quadrature', 'species_cross', 'species_cross_cold', 'rotation', 'spitzer', 'species_structure')    # the longest first
 
 
 def job(kind, name):

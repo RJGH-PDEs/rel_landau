@@ -29,19 +29,16 @@ def etd_coefficients(c, M=32):
             mean((2 + r + np.exp(r) * (r - 2)) / r**3), mean((-4 - 3 * r - r * r + np.exp(r) * (4 - r)) / r**3))
 
 
-def evolve(X, b0, times, refine=1, linear=False, scheme='lawson'):
-    """g at each of `times` (times[0] = 0), from the coefficients b0 of f0. The step is chosen once for each interval between
-    output times, from the time t at its start: 1% of t, at least 0.01 and at most 0.5, divided by `refine`.
-    linear = True leaves out Q(g, g).
-    scheme 'lawson': RK4 on the integrating factor (the Coulomb code's). Its fixed points are not those of the ODE: harmless when the
-    equilibrium is g = 0 (round data, w the end state), but an error of order (lambda h)^k otherwise. scheme 'etd': ETDRK4 (Cox and Matthews 2002),
-    the same exact linear part; every steady state of the ODE is a fixed point, for any step (use it when the end state is not w, e.g. a drifting Juttner)."""
-    lam, V = np.linalg.eigh(linear_matrices(X)); lam = lam.T
-    to, back = lambda g: np.einsum('ckj,...kc->...jc', V, g), lambda y: np.einsum('ckj,...jc->...kc', V, y)
-    quad = (lambda y: 0 * y) if linear else (lambda y: to(X(back(y))))
-    g = perturbation(b0); y, t, out = to(g), 0., [g]
+def steps(quad, lam, y, times, refine=1, scheme='etd', h_min=.01, h_max=.5):
+    """y at times[1:] (a generator), for y' = -lam y + quad(y), y(0) = y; lam has the shape of y. The step is chosen once for each interval
+    between output times, from the time t at its start: 1% of t, at least h_min and at most h_max, divided by `refine`.
+    scheme 'etd': ETDRK4 (Cox and Matthews 2002); every steady state of the ODE is a fixed point, for any step.
+    scheme 'lawson': RK4 on the integrating factor (the Coulomb code's); its fixed points are not those of the ODE, unless quad = 0 there."""
+    if scheme not in ('etd', 'lawson'):
+        raise ValueError(f"scheme is 'etd' or 'lawson', not {scheme!r}")
+    t = 0.
     for end in times[1:]:
-        m = int(np.ceil((end - t) / min(.5, max(.01, .01 * t)) * refine)); h = (end - t) / m; e = np.exp(-lam * h / 2)
+        m = int(np.ceil((end - t) / min(h_max, max(h_min, .01 * t)) * refine)); h = (end - t) / m; e = np.exp(-lam * h / 2)
         if scheme == 'etd':
             q, f1, f2, f3 = (h * c for c in etd_coefficients(-lam * h))
         for _ in range(m):
@@ -51,5 +48,16 @@ def evolve(X, b0, times, refine=1, linear=False, scheme='lawson'):
             else:
                 k1 = quad(y); k2 = quad(e * (y + h / 2 * k1)); k3 = quad(e * y + h / 2 * k2); k4 = quad(e * (e * y + h * k3))
                 y = e * e * (y + h / 6 * k1) + h / 3 * e * (k2 + k3) + h / 6 * k4
-        out.append(back(y)); t = end
-    return np.array(out)
+        yield y
+        t = end
+
+
+def evolve(X, b0, times, refine=1, linear=False, scheme='lawson'):
+    """g = f - w at each of `times` (times[0] = 0), from the coefficients b0 of f0; the steps are those of steps() above.
+    linear = True leaves out Q(g, g). The default scheme 'lawson' is harmless when the end state is g = 0 (round data, w the end state), but
+    makes an error of order (lambda h)^k otherwise: use scheme = 'etd' when the end state is not w, e.g. a drifting Juttner."""
+    lam, V = np.linalg.eigh(linear_matrices(X)); lam = lam.T
+    to, back = lambda g: np.einsum('ckj,...kc->...jc', V, g), lambda y: np.einsum('ckj,...jc->...kc', V, y)
+    quad = (lambda y: 0 * y) if linear else (lambda y: to(X(back(y))))
+    g = perturbation(b0)
+    return np.array([g] + [back(y) for y in steps(quad, lam, to(g), times, refine, scheme)])

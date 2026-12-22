@@ -5,20 +5,8 @@ from numpy.polynomial.legendre import leggauss
 from scipy.special import gammaln, lpmv
 
 
-def legendre(L, mu):
-    """Y_l = sqrt(2l+1) P_l(mu) and dY_l/dmu, l < L: [l, ...]."""
-    P, D = np.zeros((L,) + np.shape(mu)), np.zeros((L,) + np.shape(mu)); P[0] = 1
-    if L > 1:
-        P[1] = mu; D[1] = 1
-    for l in range(1, L - 1):
-        P[l + 1] = ((2 * l + 1) * mu * P[l] - l * P[l - 1]) / (l + 1)
-        D[l + 1] = D[l - 1] + (2 * l + 1) * P[l]
-    c = np.sqrt(2 * np.arange(L) + 1).reshape((L,) + (1,) * np.ndim(mu))
-    return c * P, c * D
-
-
-def legendre_all(N, z):
-    """P_nu, P_nu', P_nu'' for nu < N at z (any |z| <= 1, no division by 1 - z^2)."""
+def legendre(N, z):
+    """P_nu, P_nu', P_nu'' for nu < N at z (any |z| <= 1, no division by 1 - z^2): [nu, ...]."""
     P, D, DD = (np.zeros((N,) + np.shape(z)) for _ in range(3)); P[0] = 1
     if N > 1:
         P[1], D[1] = z, 1
@@ -27,6 +15,12 @@ def legendre_all(N, z):
         D[n + 1] = D[n - 1] + (2 * n + 1) * P[n]
         DD[n + 1] = DD[n - 1] + (2 * n + 1) * D[n]
     return P, D, DD
+
+
+def zonal(L, mu):
+    """The harmonics of m = 0, Yhat_{l,0} = sqrt(2l + 1) P_l(mu), and their derivatives in mu, l < L: [l, ...]."""
+    P, D, _ = legendre(L, mu); c = np.sqrt(2 * np.arange(L) + 1).reshape((L,) + (1,) * np.ndim(mu))
+    return c * P, c * D
 
 
 def harmonic_constant(l, m):
@@ -58,7 +52,13 @@ def harmonics(L, z, ph):
 
 
 def allowed(li, ls, lr):
+    """The selection rules of rotations and parity (long, sec:rot): the other blocks of the tensor are 0."""
     return (li + ls + lr) % 2 == 0 and abs(ls - lr) <= li <= ls + lr
+
+
+def triples(L, half=False):
+    """The allowed (l_i, l_s, l_r), all < L; half: only l_s >= l_r (enough for a tensor symmetric in (s, r))."""
+    return [(i, s, r) for i in range(L) for s in range(L) for r in range(s + 1 if half else L) if allowed(i, s, r)]
 
 
 def sparse_gaunt(L):
@@ -69,7 +69,7 @@ def sparse_gaunt(L):
     T = np.einsum('ax,bx,cx->abc', trig, trig, trig, optimize=True) * 2 * np.pi / M
     T[abs(T) < 1e-12] = 0
     out = {}
-    for i, s, r in ((i, s, r) for i in range(L) for s in range(L) for r in range(s + 1) if allowed(i, s, r)):
+    for i, s, r in triples(L, half=True):
         block = T[L - 1 - i:L + i, L - 1 - s:L + s, L - 1 - r:L + r]
         a, b, c = np.nonzero(block)
         v = np.einsum('zx,zx,zx,x->z', Y[i][a], Y[s][b], Y[r][c], w) * block[a, b, c]

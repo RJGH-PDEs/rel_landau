@@ -1,4 +1,11 @@
-"""The independent check of juttner/layers.py: the same tensors by a quadrature in all the angles (slow, small sizes)."""
+"""The independent check of juttner/layers.py: the same tensors by a quadrature in all the angles (slow, small sizes).
+
+p: the radial rule outside, mu_p by Gauss-Legendre, its azimuth free (axisymmetry). q: in spherical coordinates about e_p: the radius split at
+the kink |q| = |p|, s = 1 - e_p.e_q by tanh-sinh (the 1/|p - q| singularity), the azimuth beta about e_p by the trapezoid rule (a trigonometric
+polynomial: exact). y = p - q is formed without cancellation.
+
+What it checks is the reduction of the angular integrals to one dimension. The radial rule, the nodes in s and the scalars of the kernel
+(juttner/round.py) are shared with layers.py: their references are paper/audit/tensor.py (radial_rule_*, angular_nodes) and basis.py (kernel_code)."""
 import os
 from concurrent.futures import ProcessPoolExecutor
 from multiprocessing import get_context
@@ -6,8 +13,8 @@ from multiprocessing import get_context
 import numpy as np
 from scipy.special import roots_legendre
 
-from juttner.harmonics import legendre
-from juttner.round import roots_genlaguerre, roots_laguerre, tanh_sinh
+from juttner.harmonics import zonal
+from juttner.round import inner_rule, kernel_scalars, outer_rule, tanh_sinh
 
 
 def assemble(X, n_x, n_t, n_c, n_b, workers, verbose):
@@ -44,25 +51,20 @@ def assemble(X, n_x, n_t, n_c, n_b, workers, verbose):
     return T
 
 
-def node(X, a, rules, bs=None):
-    """The contribution of the radial node a of p (and the nodes bs of mu_p, default all) to T, as slices: phi(p)[s] (with the
-    weights) and M[i, r], one per node b."""
-    n_x, n_t, n_c, n_b = rules
-    e, N = X.energy, X.n * X.L
-    xp, wp = roots_genlaguerre(n_x, .5); wp = wp * e.jacobian(xp) / X.Z; rp = e.r(xp)
+def node(Xp, Xq, a, rules, bs=None):
+    """The contribution of the radial node a of p, and of the nodes bs of mu_p (default all), to the two halves Jp, Jq of juttner/layers.parts, with
+    the basis Xp at p and Xq at q (the same one, or those of two species), as slices, one per node b: phi(p)[s] (with the weights of p),
+    and [i, r] for Jp and for Jq."""
+    n_x, n_t, n_c, n_b = rules; n, L = Xp.n, Xp.L; N = n * L
+    xp, rp, wp = outer_rule(Xp.energy, Xp.Z, n_x)
+    _, rq, wq = (v[0] for v in inner_rule(Xq.energy, Xq.Z, xp[a:a + 1] * (Xp.theta / Xq.theta), n_x))
     mp, wm = roots_legendre(n_t)
-    u, wu = roots_legendre(n_x); u, wu = (u + 1) / 2, wu / 2
-    yq, wy = roots_laguerre(n_x)
     s, ws = tanh_sinh(n_c); beta = 2 * np.pi * np.arange(n_b) / n_b
     sn = np.sqrt(s * (2 - s))
     cb, sb = np.cos(beta), np.sin(beta)
     bs = range(n_t) if bs is None else bs
-    Phi, M = np.empty((len(bs), N)), np.empty((len(bs), N, N))
-    xq = np.r_[xp[a] * u**2, xp[a] + yq]; rq = e.r(xq)
-    dxq = np.r_[2 * xp[a] * u * wu * np.exp(-xq[:n_x]), np.exp(-xp[a]) * wy]
-    wq = dxq * rq**2 * e.theta / e.slope(rq) / X.Z                       # w(q) r_q^2 dr_q
-    radp = X.radial(rp[a:a + 1]); A, B, C, xr = X.radial(rq); Bt = B - A * xr                      # [l, k, rq]
-    gp, gq = np.sqrt(1 + rp[a]**2), np.sqrt(1 + rq**2)
+    Phi, Jp, Jq = np.empty((len(bs), N)), np.empty((len(bs), N, N)), np.empty((len(bs), N, N))
+    radp = Xp.radial(rp[a:a + 1]); A, B, C, xr = Xq.radial(rq); Bt = B - A * xr                      # [l, k, rq]
     for j, b in enumerate(bs):
         st = np.sqrt(1 - mp[b]**2)
         ep, e1, e2 = np.array([st, 0, mp[b]]), np.array([mp[b], 0, -st]), np.array([0, 1., 0])
@@ -72,30 +74,26 @@ def node(X, a, rules, bs=None):
         dpq = s[:, None, None] * ep - side
         eq, dpq = eq.reshape(-1, 3), dpq.reshape(-1, 3)
         wang = (ws[:, None] * np.full(n_b, 2 * np.pi / n_b)).ravel()
-        phi_p, Gr_p, Gz_p, _ = (v[0, 0] for v in X.basis(radp, np.array([mp[b]])))
+        phi_p, Gr_p, Gz_p, _ = (v[0, 0] for v in Xp.basis(radp, np.array([mp[b]])))
         grad_p = Gr_p[None] * ep[:, None] + Gz_p[None] * np.array([0, 0, 1.])[:, None]          # [3, N]
         # kernel on [rq, ang]
-        c = 1 - s; cc = np.repeat(c, n_b); ssn = np.repeat(sn, n_b)
         y = (rp[a] - rq)[:, None, None] * ep + rq[:, None, None] * dpq[None]                     # p - q, [rq, ang, 3]
-        y2 = (rp[a] - rq)[:, None]**2 + 2 * rp[a] * rq[:, None] * np.repeat(s, n_b)[None]
-        pq = rp[a] * rq[:, None] * cc[None]
-        rho = (y2 + (rp[a] * rq[:, None] * ssn[None])**2) / (gp * gq[:, None] + 1 + pq); tau = rho + 2
-        lam = (rho + 1)**2 / (gp * gq[:, None]) / (rho * tau)**1.5
+        rho, rho_tau, lam = kernel_scalars(rp[a], rq[:, None], np.repeat(s, n_b)[None])
         P = rp[a] * ep; Qv = rq[:, None, None] * eq[None]                                          # p and q, [rq, ang, 3]
         wt = lam * wq[:, None] * wang[None]
         # Phi e_q and Phi e_z, [rq, ang, 3]: Phi u = Lambda [rho tau u - y (y.u) + rho (p (q.u) + q (p.u))]
         pe = (P @ eq.T)[None]                                                                      # p.e_q
-        Pq = (rho * tau)[..., None] * eq[None] - y * (pe - rq[:, None])[..., None] \
+        Pq = rho_tau[..., None] * eq[None] - y * (pe - rq[:, None])[..., None] \
             + rho[..., None] * (P * rq[:, None, None] + Qv * pe[..., None])
-        Pz = (rho * tau)[..., None] * np.array([0, 0, 1.]) - y * y[..., 2:3] \
+        Pz = rho_tau[..., None] * np.array([0, 0, 1.]) - y * y[..., 2:3] \
             + rho[..., None] * (P * Qv[..., 2:3] + Qv * P[2])
         Pq *= wt[..., None]; Pz *= wt[..., None]
         kernel = {(0, 0): (eq[None] * Pq).sum(-1), (0, 1): (eq[None] * Pz).sum(-1), (1, 0): Pq[..., 2], (1, 1): Pz[..., 2]}
         # basis functions are radial x angular: test gradient (Gr, Gz) = (B Y + C E, C D), trial (Gt, Gz) = (Bt Y + C E, C D),
         # on e_q and e_z. Sum over the angles first, for each pair of degrees (cost ~ L^2), then over the radii (cost ~ N^2).
-        Y, Dd = legendre(X.L, eq[:, 2]); E = np.arange(X.L)[:, None] * Y - eq[:, 2] * Dd
+        Y, Dd = zonal(L, eq[:, 2]); E = np.arange(L)[:, None] * Y - eq[:, 2] * Dd
         test, trial = [(B, Y, 0), (C, E, 0), (C, Dd, 1)], [(Bt, Y, 0), (C, E, 0), (C, Dd, 1)]
-        W, V = np.zeros((X.L, X.n, X.L, X.n)), np.zeros((3, X.L, X.n))
+        W, V = np.zeros((L, n, L, n)), np.zeros((3, L, n))
         for Ri, Ai, di in test:
             for Rr, Ar, dr in trial:
                 K = np.einsum('la,ra,ma->rlm', Ai, kernel[di, dr], Ar, optimize=True)
@@ -104,13 +102,13 @@ def node(X, a, rules, bs=None):
             S = np.einsum('rac,ma->rcm', Pz if dr else Pq, Ar, optimize=True)
             V += np.einsum('mjr,rcm->cmj', Rr, S, optimize=True)
         W = W.transpose(1, 0, 3, 2).reshape(N, N); V = V.transpose(0, 2, 1).reshape(3, N)          # flat index k L + l
-        Phi[j], M[j] = 2 * np.pi * wm[b] * wp[a] * phi_p, grad_p.T @ V - W
-    return Phi, M
+        Phi[j], Jp[j], Jq[j] = 2 * np.pi * wm[b] * wp[a] * phi_p, grad_p.T @ V, W
+    return Phi, Jp, Jq
 
 
 def _node(job):
-    X, a, rules, bs = job
-    return node(X, a, rules, bs)
+    X, a, rules, bs = job; Phi, Jp, Jq = node(X, X, a, rules, bs)
+    Jp -= Jq; return Phi, Jp
 
 
 def default_workers(N, batch, process=0.7e9):
@@ -125,57 +123,11 @@ def default_workers(N, batch, process=0.7e9):
 
 
 def brute(Xp, Xq, n_x=None, n_t=None, n_c=121, n_b=None):
-    """(Jp, Jq) as halves(), by a quadrature in all the angles (AxisymOperator._node, with the basis Xp at p and Xq at q): the
-    independent check of the cross tensors. p outside, q split at the kink (theta_q x_q = theta_p x_p); one process, small sizes."""
-    n, L = Xp.n, Xp.L; N = n * L
-    n_x, n_t, n_b = n_x or 2 * n + 40, n_t or 2 * L + 6, n_b or 2 * L + 10
-    ep_, eq_ = Xp.energy, Xq.energy
-    xp, wp = roots_genlaguerre(n_x, .5); wp = wp * ep_.jacobian(xp) / Xp.Z; rp = ep_.r(xp)
-    mp, wm = roots_legendre(n_t)
-    u, wu = roots_legendre(n_x); u, wu = (u + 1) / 2, wu / 2
-    yq, wy = roots_laguerre(n_x)
-    s, ws = tanh_sinh(n_c); beta = 2 * np.pi * np.arange(n_b) / n_b
-    sn = np.sqrt(s * (2 - s)); cb, sb = np.cos(beta), np.sin(beta)
-    Jp, Jq = np.zeros((2, N, N, N))
+    """(Jp, Jq) as juttner/species.halves, for two different bases. p is always outside, q split at the kink; one process, small sizes."""
+    n, L = Xp.n, Xp.L; N = n * L; n_x = n_x or 2 * n + 40
+    rules = n_x, n_t or 2 * L + 6, n_c, n_b or 2 * L + 10; out = np.zeros((2, N, N, N))
     for a in range(n_x):
-        cut = xp[a] * ep_.theta / eq_.theta
-        xq = np.r_[cut * u**2, cut + yq]; rq = eq_.r(xq)
-        dxq = np.r_[2 * cut * u * wu * np.exp(-xq[:n_x]), np.exp(-cut) * wy]
-        wq = dxq * rq**2 * eq_.theta / eq_.slope(rq) / Xq.Z
-        radp = Xp.radial(rp[a:a + 1]); A, B, C, xr = Xq.radial(rq); Bt = B - A * xr
-        gp, gq = np.sqrt(1 + rp[a]**2), np.sqrt(1 + rq**2)
-        for b in range(n_t):
-            st = np.sqrt(1 - mp[b]**2)
-            e_p, e1, e2 = np.array([st, 0, mp[b]]), np.array([mp[b], 0, -st]), np.array([0, 1., 0])
-            side = sn[:, None, None] * (cb[:, None] * e1 + sb[:, None] * e2)[None]
-            eq = ((1 - s)[:, None, None] * e_p + side).reshape(-1, 3)
-            dpq = (s[:, None, None] * e_p - side).reshape(-1, 3)
-            wang = (ws[:, None] * np.full(n_b, 2 * np.pi / n_b)).ravel()
-            phi_p, Gr_p, Gz_p, _ = (v[0, 0] for v in Xp.basis(radp, np.array([mp[b]])))
-            grad_p = Gr_p[None] * e_p[:, None] + Gz_p[None] * np.array([0, 0, 1.])[:, None]
-            cc = np.repeat(1 - s, n_b); ssn = np.repeat(sn, n_b)
-            y = (rp[a] - rq)[:, None, None] * e_p + rq[:, None, None] * dpq[None]
-            y2 = (rp[a] - rq)[:, None]**2 + 2 * rp[a] * rq[:, None] * np.repeat(s, n_b)[None]
-            rho = (y2 + (rp[a] * rq[:, None] * ssn[None])**2) / (gp * gq[:, None] + 1 + rp[a] * rq[:, None] * cc[None]); tau = rho + 2
-            lam = (rho + 1)**2 / (gp * gq[:, None]) / (rho * tau)**1.5
-            P = rp[a] * e_p; Qv = rq[:, None, None] * eq[None]
-            wt = lam * wq[:, None] * wang[None]
-            pe = (P @ eq.T)[None]
-            Pq = (rho * tau)[..., None] * eq[None] - y * (pe - rq[:, None])[..., None] + rho[..., None] * (P * rq[:, None, None] + Qv * pe[..., None])
-            Pz = (rho * tau)[..., None] * np.array([0, 0, 1.]) - y * y[..., 2:3] + rho[..., None] * (P * Qv[..., 2:3] + Qv * P[2])
-            Pq *= wt[..., None]; Pz *= wt[..., None]
-            kernel = {(0, 0): (eq[None] * Pq).sum(-1), (0, 1): (eq[None] * Pz).sum(-1), (1, 0): Pq[..., 2], (1, 1): Pz[..., 2]}
-            Y, Dd = legendre(L, eq[:, 2]); E = np.arange(L)[:, None] * Y - eq[:, 2] * Dd
-            test, trial = [(B, Y, 0), (C, E, 0), (C, Dd, 1)], [(Bt, Y, 0), (C, E, 0), (C, Dd, 1)]
-            W, V = np.zeros((L, n, L, n)), np.zeros((3, L, n))
-            for Ri, Ai, di in test:
-                for Rr, Ar, dr in trial:
-                    K = np.einsum('la,ra,ma->rlm', Ai, kernel[di, dr], Ar, optimize=True)
-                    W += np.einsum('lkr,mjr,rlm->lkmj', Ri, Rr, K, optimize=True)
-            for Rr, Ar, dr in trial:
-                Sg = np.einsum('rac,ma->rcm', Pz if dr else Pq, Ar, optimize=True)
-                V += np.einsum('mjr,rcm->cmj', Rr, Sg, optimize=True)
-            W = W.transpose(1, 0, 3, 2).reshape(N, N); V = V.transpose(0, 2, 1).reshape(3, N)
-            Phi = 2 * np.pi * wm[b] * wp[a] * phi_p
-            Jp += np.einsum('s,ir->isr', Phi, grad_p.T @ V); Jq += np.einsum('s,ir->isr', Phi, W)
-    return Jp, Jq
+        Phi, *J = node(Xp, Xq, a, rules)
+        for T, M in zip(out, J):
+            T += np.einsum('bs,bir->isr', Phi, M, optimize=True)
+    return out

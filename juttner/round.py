@@ -18,8 +18,11 @@ Round weak form: with c = e_p . e_q,
 Quadrature: x_p by generalized Gauss-Laguerre (alpha = 1/2); x_q split at x_p (the kink, as in the Coulomb paper): Gauss-Legendre
 in u on [0, x_p] with x_q = x_p u^2, Gauss-Laguerre in y = x_q - x_p beyond; c by tanh-sinh in s = 1 - c, for the 1/|p - q| singularity."""
 import numpy as np
+from numpy.polynomial.legendre import leggauss
 from scipy.linalg import eigh_tridiagonal
-from scipy.special import gamma, roots_legendre
+from scipy.special import gamma
+
+from juttner.diagnostics import Grid
 
 
 def roots_genlaguerre(n, alpha):
@@ -89,18 +92,39 @@ def values(a, b, x):
     return P, D
 
 
+def kernel_scalars(rp, rq, s):
+    """rho, rho tau and Lambda of the relativistic kernel (note, below eq:landau) for |p| = rp, |q| = rq, e_p . e_q = 1 - s. rho is written so
+    that nothing cancels when p is close to q: rho = (|p - q|^2 + |p x q|^2) / (g_p g_q + 1 + p.q)."""
+    gp, gq = np.sqrt(1 + rp * rp), np.sqrt(1 + rq * rq)
+    rho = ((rp - rq)**2 + 2 * rp * rq * s + (rp * rq)**2 * s * (2 - s)) / (gp * gq + 1 + rp * rq * (1 - s)); rho_tau = rho * (rho + 2)
+    return rho, rho_tau, (rho + 1)**2 / (gp * gq) / rho_tau**1.5
+
+
 def kernel(kind, rp, rq, s):
     """a = e_q . Phi e_p and b = e_q . Phi e_q, with e_p . e_q = c = 1 - s; written so that nothing cancels when p is close to q."""
     d, c = rp - rq, 1 - s
-    y2 = d * d + 2 * rp * rq * s                         # |p - q|^2
     ep_y, eq_y = d + rq * s, d - rp * s                  # e_p . (p - q), e_q . (p - q)
     if kind == 'coulomb':
-        y = np.sqrt(y2)
+        y2 = d * d + 2 * rp * rq * s; y = np.sqrt(y2)    # |p - q|^2
         return (c - eq_y * ep_y / y2) / y, (1 - eq_y**2 / y2) / y
-    gp, gq = np.sqrt(1 + rp * rp), np.sqrt(1 + rq * rq)
-    rho = (y2 + (rp * rq)**2 * s * (2 - s)) / (gp * gq + 1 + rp * rq * c); tau = rho + 2
-    lam = (rho + 1)**2 / (gp * gq) / (rho * tau)**1.5
-    return lam * (rho * tau * c - eq_y * ep_y + rho * rp * rq * (c * c + 1)), lam * (rho * tau - eq_y**2 + 2 * rho * rp * rq * c)
+    rho, rho_tau, lam = kernel_scalars(rp, rq, s)
+    return lam * (rho_tau * c - eq_y * ep_y + rho * rp * rq * (c * c + 1)), lam * (rho_tau - eq_y**2 + 2 * rho * rp * rq * c)
+
+
+def outer_rule(energy, Z, n_x):
+    """x, r and the weights of w r^2 dr for the outer radius: Gauss-Laguerre in x (alpha = 1/2, the Jacobian in the weights)."""
+    x, wx = roots_genlaguerre(n_x, .5)
+    return x, energy.r(x), wx * energy.jacobian(x) / Z
+
+
+def inner_rule(energy, Z, cut, n_x):
+    """x, r and the weights of w r^2 dr for the inner radius, split at the kink x = cut (|p| = |q|), one row per entry of cut: Gauss-Legendre in u
+    on [0, cut] with x = cut u^2 (r is smooth in u), then Gauss-Laguerre in x - cut; n_x nodes on each side."""
+    u, wu = leggauss(n_x); u, wu = (u + 1) / 2, wu / 2
+    y, wy = roots_laguerre(n_x); c = np.asarray(cut)[:, None]
+    x = np.concatenate([c * u**2, c + y], 1); r = energy.r(x)
+    dx = np.concatenate([2 * c * u * wu * np.exp(-c * u**2), np.exp(-c) * wy], 1)      # exp(-x) dx
+    return x, r, dx * r**2 * energy.theta / energy.slope(r) / Z
 
 
 def tanh_sinh(n, T=3.2):
@@ -119,22 +143,14 @@ class RoundOperator:
         self.energy = e = Energy(kind, theta); n_x = n_x or 2 * n + 40
         x, wx = roots_genlaguerre(n_mu, .5); m = wx * e.jacobian(x)                    # the measure r^2 dr exp(-x), x in place of r
         self.Z = 4 * np.pi * m.sum(); self.a, self.b = orthonormal(x, m / m.sum(), n - 1)
-        self.grid = Grid(self, x, m / m.sum())
+        self.grid = RoundGrid(self, x, m / m.sum())
         self.Q = self._assemble(n_x, n_c)
         self.Q[:2] = 0                                      # the invariants 1 and E, zero up to rounding before this
         self.Q = (self.Q + self.Q.transpose(0, 2, 1)) / 2
 
     def _assemble(self, n_x, n_c):
-        e, n = self.energy, self.n
-        xp, wp = roots_genlaguerre(n_x, .5); wp = wp * e.jacobian(xp) / self.Z          # int ... exp(-x) r^2 dr / Z, over r_p
-        u, wu = roots_legendre(n_x); u, wu = (u + 1) / 2, wu / 2
-        yq, wy = roots_laguerre(n_x)
-        # inner nodes for each x_p: [p, q]
-        xq = np.concatenate([xp[:, None] * u**2, xp[:, None] + yq], 1)
-        rq = e.r(xq)
-        dxq = np.concatenate([2 * xp[:, None] * u * wu * np.exp(-xq[:, :n_x]), np.exp(-xp)[:, None] * wy * np.ones_like(xp)[:, None]], 1)
-        wq = dxq * rq**2 * e.theta / e.slope(rq) / self.Z                                # exp(-x_q) r_q^2 dr_q / Z
-        rp = e.r(xp)
+        e = self.energy
+        xp, rp, wp = outer_rule(e, self.Z, n_x); xq, rq, wq = inner_rule(e, self.Z, xp, n_x)     # [p], [p, q]
         s, ws = tanh_sinh(n_c)
         A = np.zeros((n_x, 2 * n_x)); B = np.zeros_like(A)
         for j in range(len(s)):                                                          # the angle, one node at a time (memory)
@@ -163,19 +179,11 @@ class RoundOperator:
         return (self.grid.weighted(log_ratio(r)) * self.grid.P).sum(-1)[:, None]
 
 
-class Grid:
-    """What juttner.diagnostics.entropy needs: h = f / w - 1 at the nodes, and the mean for mu."""
+class RoundGrid(Grid):
+    """Radial nodes only; P_k(x) there."""
 
     def __init__(self, X, x, m):
-        self.X, self.x, self.m = X, x, m; self.P = values(X.a, X.b, x)[0]
+        super().__init__(x, m); self.P = values(X.a, X.b, x)[0]
 
     def ratio(self, g):
         return np.einsum('...k,kn->...n', g[..., 0], self.P)
-
-    def mean(self, v):
-        return (v * self.m).sum(-1)
-
-    def weighted(self, log_v):
-        """m v, from log v: no overflow where v is huge and m is 0."""
-        with np.errstate(divide='ignore'):
-            return np.exp(np.log(self.m) + log_v)

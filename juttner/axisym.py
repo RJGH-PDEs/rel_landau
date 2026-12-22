@@ -17,8 +17,9 @@ beta about e_p by the trapezoid rule (periodic and a trigonometric polynomial: e
 import numpy as np
 from scipy.special import roots_legendre
 
-from juttner import check
-from juttner.harmonics import legendre
+from juttner import check, layers
+from juttner.diagnostics import Grid
+from juttner.harmonics import zonal
 from juttner.round import Energy, orthonormal, roots_genlaguerre, values
 
 
@@ -40,16 +41,17 @@ class AxisymOperator:
         for l in range(L):
             ml = m0 * r**(2 * l); self.rec.append(orthonormal(x, ml / ml.sum(), n - 1)); self.scale[l] = 1 / np.sqrt(ml.sum())
         self.invariants = [self.flat(0, 0), self.flat(1, 0), self.flat(0, 1)] if L > 1 else [0, 1]
+        if builder not in ('layers', 'quadrature'):
+            raise ValueError(f"builder is 'layers' or 'quadrature', not {builder!r}")
+        n_x = n_x or 2 * n + 40
         if assemble and builder == 'layers' and not dense:                 # for juttner/full.py: the blocks only
-            from juttner.layers import assemble as by_layers
-            self.blocks, self.residual = by_layers(self, n_x or 2 * n + 40, n_c, blocks=True)
+            self.blocks, self.residual = layers.assemble(self, n_x, n_c, blocks=True)
             return
         if assemble and builder == 'layers':
-            from juttner.layers import assemble as by_layers
-            self.T = by_layers(self, n_x or 2 * n + 40, n_c)
+            self.T = layers.assemble(self, n_x, n_c)
         elif assemble:                                                      # before the grid: the workers get a copy of self
-            self.T = check.assemble(self, n_x or 2 * n + 40, n_t or 2 * L + 6, n_c, n_b or 2 * L + 10, workers, verbose)
-        self.grid = Grid(self, x, m0)
+            self.T = check.assemble(self, n_x, n_t or 2 * L + 6, n_c, n_b or 2 * L + 10, workers, verbose)
+        self.grid = AxisymGrid(self, x, m0)
         if not assemble:                                                    # the basis only (to evaluate saved coefficients)
             return
         zero, T = self.invariants, self.T                                   # in place: T can be most of the memory
@@ -77,7 +79,7 @@ class AxisymOperator:
     def basis(self, rad, mu):
         """phi, Gr, Gz and Gr of the trial function (divided by w) on the product of radial points (from radial) and angles mu:
         [radial, angle, k * L + l]."""
-        A, B, C, xr = rad; Y, D = legendre(self.L, mu); l = np.arange(self.L)[:, None]; N = self.n * self.L
+        A, B, C, xr = rad; Y, D = zonal(self.L, mu); l = np.arange(self.L)[:, None]; N = self.n * self.L
         R = lambda X: np.moveaxis(X, -1, 0).transpose(0, 2, 1).reshape(-1, 1, N)                         # [radial, 1, (k, l)]
         U = lambda Z: np.broadcast_to(Z.T[:, None, :], (Z.shape[1], self.n, self.L)).reshape(1, -1, N)   # [1, angle, (k, l)]
         Ar, Br, Cr = R(A), R(B), R(C); Yb, Db, Eb = U(Y), U(D), U(l * Y - mu * D)
@@ -101,7 +103,7 @@ class AxisymOperator:
 
     def ratio_at(self, f, r, mu):
         """sum_j f_j phi_j at the points (r, mu), i.e. (f / w) there; f[..., k, l]."""
-        A = self.radial(np.ravel(r))[0]; Y = legendre(self.L, np.ravel(mu))[0]                   # [l, k, pt], [l, pt]
+        A = self.radial(np.ravel(r))[0]; Y = zonal(self.L, np.ravel(mu))[0]                   # [l, k, pt], [l, pt]
         return np.einsum('...kl,lkp,lp->...p', f, A, Y).reshape(f.shape[:-2] + np.shape(r))
 
     def moments(self, f):
@@ -117,20 +119,12 @@ class AxisymOperator:
         return np.einsum('ra,raj->j', F, phi).reshape(self.n, self.L)
 
 
-class Grid:
-    """Diagnostics on (x nodes) x (Gauss-Legendre in mu): h = f / w - 1, and means for w dp."""
+class AxisymGrid(Grid):
+    """(x nodes) x (Gauss-Legendre in mu); the basis there."""
 
     def __init__(self, X, x, m, n_a=48):
-        self.X, self.x, self.m = X, x, m; self.mu, self.wmu = roots_legendre(n_a)
-        self.m2 = m[:, None] * self.wmu[None] / 2
+        self.mu, self.wmu = roots_legendre(n_a); super().__init__(x, m, self.wmu / 2)
         self.phi = X.basis(X.radial(X.energy.r(x)), self.mu)[0]                    # [r, mu, N]
 
     def ratio(self, g):
         return np.einsum('...j,raj->...ra', g.reshape(g.shape[:-2] + (-1,)), self.phi)
-
-    def mean(self, v):
-        return (v * self.m2).sum((-2, -1))
-
-    def weighted(self, log_v):
-        with np.errstate(divide='ignore'):
-            return np.exp(np.log(self.m)[:, None] + log_v)

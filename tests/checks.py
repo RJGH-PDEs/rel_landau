@@ -78,13 +78,19 @@ def rotation():
     return [('beams along x (3D) against along z (axisymmetric), t <= 30', float(worst), 1e-8)]
 
 
+def cross(tp, tq):
+    Xp, Xq = (AxisymOperator(5, 4, t, assemble=False) for t in (tp, tq)); a, b = halves(Xp, Xq), brute(Xp, Xq)
+    return [(f'theta = {tp}, {tq}: layers against all the angles', float(max(abs(x - y).max() for x, y in zip(a, b)) / abs(b[0]).max()), 1e-13)]
+
+
 def species_cross():
     """The cross tensors, layers against all the angles, for two different bases."""
-    out = []
-    for tp, tq in ((.3, .9), (.05, .6)):
-        Xp, Xq = (AxisymOperator(5, 4, t, assemble=False) for t in (tp, tq)); a, b = halves(Xp, Xq), brute(Xp, Xq)
-        out.append((f'theta = {tp}, {tq}: layers against all the angles', float(max(abs(x - y).max() for x, y in zip(a, b)) / abs(b[0]).max()), 1e-13))
-    return out
+    return cross(.3, .9)
+
+
+def species_cross_cold():
+    """The same, one species much colder in its own units (two checks, to run at the same time)."""
+    return cross(.05, .6)
 
 
 def species_structure():
@@ -119,4 +125,4 @@ def spitzer():
     return out
 
 
-CHECKS = {c.__name__: c for c in (coulomb, builders, full_small, rotation, species_cross, species_structure, spitzer)}
+CHECKS = {c.__name__: c for c in (coulomb, builders, full_small, rotation, species_cross, species_cross_cold, species_structure, spitzer)}

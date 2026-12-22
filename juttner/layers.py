@@ -21,8 +21,8 @@ p and at q (two species, juttner/species.py)."""
 import numpy as np
 from numpy.polynomial.legendre import leggauss
 
-from juttner.harmonics import allowed, legendre_all
-from juttner.round import roots_genlaguerre, roots_laguerre, tanh_sinh
+from juttner.harmonics import legendre, triples
+from juttner.round import inner_rule, kernel_scalars, outer_rule, tanh_sinh
 
 
 class Sphere:
@@ -37,7 +37,7 @@ class Sphere:
         that = np.stack([z * np.cos(ph), z * np.sin(ph), -s], -1)
         phat = np.stack([-np.sin(ph), np.cos(ph), 0 * ph], -1)
         N = self.N = 2 * L + 2                                  # VSH degrees 0 .. N-1
-        P, dP, ddP = legendre_all(N + 1, z)
+        P, dP, ddP = legendre(N + 1, z)
         c = np.sqrt(2 * np.arange(L) + 1)[:, None]
         self.Y = c * P[:L]
         self.grad = (-s * c * dP[:L])[..., None] * that          # surface gradient
@@ -79,7 +79,7 @@ def layer(rp, rq, N, n_c=121, M=8):
     ep = np.stack(np.broadcast_arrays(sn[:, None] * cb, sn[:, None] * sb, z[:, None]), -1)                           # e' [c, b, 3]
     th = np.stack(np.broadcast_arrays(z[:, None] * cb, z[:, None] * sb, -sn[:, None] + 0 * cb), -1)                  # theta hat
     bh = np.stack(np.broadcast_arrays(-sb + 0 * sn[:, None], cb + 0 * sn[:, None], 0 * sn[:, None] + 0 * cb), -1)   # azimuth hat
-    P, D, DD = legendre_all(N, z)                                                                                     # [nu, c]
+    P, D, DD = legendre(N, z)                                                                                     # [nu, c]
     nu = np.arange(N)[:, None, None, None]
     g0 = (-sn * D)[:, :, None, None] * th[None]                                     # grad_S P_nu(z), m = 0      [nu, c, b, 3]
     y0 = P[:, :, None, None] + 0 * cb[:, None]
@@ -88,16 +88,13 @@ def layer(rp, rq, N, n_c=121, M=8):
     x1 = ((z * D - sn * sn * DD)[:, :, None, None] * sb[:, None] * bh[None]) - (D[:, :, None, None] * cb[:, None] * th[None])
     fields = [g0 - (nu + 1) * y0 * ep, g0 + nu * y0 * ep, g1 - (nu + 1) * y1 * ep, g1 + nu * y1 * ep, x1]   # V0, W0, V1, W1, X (sin type)
 
-    gp, gq = np.sqrt(1 + rp * rp), np.sqrt(1 + rq * rq)
     R, Rq = rp[:, None, None], rq[:, None, None]
     y = np.stack(np.broadcast_arrays(-Rq * sn[:, None] * cb, -Rq * sn[:, None] * sb, R - Rq * z[:, None]), -1)       # p - q, [pair, c, b, 3]
-    y2 = (R - Rq)**2 + 2 * R * Rq * s[:, None]
-    rho = (y2 + (R * Rq * sn[:, None])**2) / ((gp * gq)[:, None, None] + 1 + R * Rq * z[:, None]); tau = rho + 2      # without cancellation
-    lam = (rho + 1)**2 / (gp * gq)[:, None, None] / (rho * tau)**1.5 * wang                                      # with the weights
+    rho, rho_tau, lam = kernel_scalars(R, Rq, s[:, None]); lam = lam * wang                                         # with the angular weights
     q = Rq[..., None] * ep[None]; pr = R[..., None]                                                                 # p = r_p e_z
     # rows z and x of Phi: Phi_ck = Lambda [rho tau delta_ck - y_c y_k + rho (p_c q_k + q_c p_k)]
     I = np.eye(3)
-    row = lambda c: lam[..., None] * ((rho * tau)[..., None] * I[c] - y[..., c:c + 1] * y
+    row = lambda c: lam[..., None] * (rho_tau[..., None] * I[c] - y[..., c:c + 1] * y
                                       + rho[..., None] * ((pr * q if c == 2 else 0) + q[..., c:c + 1] * pr * I[2]))
     Kz, Kx = row(2), row(0)                                                                                          # [pair, c, b, 3]
     flat = lambda K: K.reshape(len(rp), -1)
@@ -119,17 +116,9 @@ def layer(rp, rq, N, n_c=121, M=8):
 
 def pairs(Xo, Xi, n_x):
     """Radial pairs (r_o, r_i) and weights w_o r_o^2 dr_o w_i r_i^2 dr_i, the outer variable of the basis Xo, the inner of Xi.
-    x_o by Gauss-Laguerre (alpha = 1/2); x_i split at the kink |u_i| = |u_o|, i.e. theta_i x_i = theta_o x_o: Gauss-Legendre in v on
-    [0, a] (x_i = a v^2), Gauss-Laguerre beyond. For one basis (Xo = Xi) this is the rule of juttner/axisym.py."""
-    eo, ei = Xo.energy, Xi.energy
-    xo, wo = roots_genlaguerre(n_x, .5); wo = wo * eo.jacobian(xo) / Xo.Z; ro = eo.r(xo)
-    u, wu = leggauss(n_x); u, wu = (u + 1) / 2, wu / 2
-    yq, wy = roots_laguerre(n_x)
-    cut = xo * (eo.theta / ei.theta)
-    xi = np.concatenate([np.r_[a * u**2, a + yq] for a in cut]); ri = ei.r(xi)
-    dxi = np.concatenate([np.r_[2 * a * u * wu * np.exp(-a * u**2), np.exp(-a) * wy] for a in cut])
-    wi = dxi * ri**2 * ei.theta / ei.slope(ri) / Xi.Z
-    return np.repeat(ro, 2 * n_x), ri, np.repeat(wo, 2 * n_x) * wi
+    The inner radius is split at the kink |u_i| = |u_o|, i.e. theta_i x_i = theta_o x_o."""
+    xo, ro, wo = outer_rule(Xo.energy, Xo.Z, n_x); _, ri, wi = inner_rule(Xi.energy, Xi.Z, xo * (Xo.theta / Xi.theta), n_x)
+    return np.repeat(ro, 2 * n_x), ri.ravel(), np.repeat(wo, 2 * n_x) * wi.ravel()
 
 
 def parts(Xp, Xq, n_x=None, n_c=121, M=8):
@@ -198,11 +187,11 @@ def assemble(X, n_x=None, n_c=121, M=8, blocks=False):
 
     if not blocks:
         T = np.zeros((n, L, n, L, n, L))                                            # [k_i, l_i, k_s, l_s, k_r, l_r]
-        for li, ls, lr in ((i, s, r) for i in range(L) for s in range(L) for r in range(L) if allowed(i, s, r)):
+        for li, ls, lr in triples(L):
             T[:, li, :, ls, :, lr] = raw(li, ls, lr)
         return T.reshape(n * L, n * L, n * L)
     out, top, inv = {}, 0., 0.
-    for li, ls, lr in ((i, s, r) for i in range(L) for s in range(L) for r in range(s + 1) if allowed(i, s, r)):
+    for li, ls, lr in triples(L, half=True):
         Q = raw(li, ls, lr)
         Q += Q.transpose(0, 2, 1) if ls == lr else raw(li, lr, ls).transpose(0, 2, 1); Q /= 2
         top = max(top, abs(Q).max())

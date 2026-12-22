@@ -17,6 +17,7 @@ from numpy.polynomial.legendre import leggauss
 from scipy.special import eval_legendre
 
 from juttner.axisym import AxisymOperator
+from juttner.diagnostics import Grid
 from juttner.harmonics import harmonic_constant, harmonics, sparse_gaunt
 from juttner.round import roots_genlaguerre
 
@@ -31,7 +32,7 @@ class FullOperator:
         self.n, self.L, self.theta, self.energy = n, L, theta, X.energy
         self.degrees = np.array([l for l in range(L) for _ in range(2 * l + 1)])          # l of each column of f
         if not assemble:                                                                    # the basis only (to plot saved runs)
-            self.grid = Grid(self); return
+            self.grid = FullGrid(self); return
         self.G = sparse_gaunt(L)
         x, w = leggauss(2 * L)
         Y0 = np.array([harmonic_constant(l, 0) * eval_legendre(l, x) for l in range(L)])
@@ -44,7 +45,7 @@ class FullOperator:
                 self.A[i, s, r] /= G0(i, s, r)
             del X.blocks
         self.residual = X.residual
-        self.grid = Grid(self)
+        self.grid = FullGrid(self)
 
     def __call__(self, f, g=None):
         """Q(f, f), or the symmetric bilinear form (Q(f, g) + Q(g, f)) / 2 (Coulomb code, Coulomb.__call__)."""
@@ -80,21 +81,20 @@ class FullOperator:
         return out.reshape(f.shape[:-2] + r.shape)
 
 
-class Grid:
+class FullGrid(Grid):
     """Diagnostics and projection (as the Coulomb code's FullGrid): Gauss-Laguerre in x = (gamma - 1) / theta (alpha = 1/2, n_r nodes),
     Gauss-Legendre in cos theta times the trapezoid rule in phi."""
 
     def __init__(self, X, n_ang=None, n_r=160):
         L = X.L; n_ang = n_ang or 4 * L + 24                     # 2 L + 16 aliases 1e-6 into the projection of beams
         x, wx = roots_genlaguerre(n_r, .5)                       # radial rule of juttner/axisym.py, with fewer nodes (memory)
-        self.x, self.m = x, wx * X.energy.jacobian(x) * 4 * np.pi / X.axi.Z
         z, wz = leggauss(n_ang // 2 + 4); ph = 2 * np.pi * np.arange(n_ang) / n_ang
         z, ph = (a.ravel() for a in np.meshgrid(z, ph, indexing='ij'))
         self.z, self.ph, self.wa = z, ph, np.repeat(wz, n_ang) / n_ang / 2                 # mean over the sphere
+        super().__init__(x, wx * X.energy.jacobian(x) * 4 * np.pi / X.axi.Z, self.wa)
         self.r = X.energy.r(self.x)
         self.R = X.axi.radial(self.r)[0][X.degrees]                                        # [column, k, r]
         self.Y = harmonics(L, z, ph)                                                       # [column, angle]
-        self.m2 = self.m[:, None] * self.wa[None]
 
     def points(self):
         s = np.sqrt(1 - self.z**2)
@@ -103,13 +103,6 @@ class Grid:
     def ratio(self, g):
         """h = sum g_j phi_j on the grid, [..., r, angle]."""
         return np.einsum('...kc,ckr,ca->...ra', g, self.R, self.Y, optimize=True)
-
-    def mean(self, v):
-        return (v * self.m2).sum((-2, -1))
-
-    def weighted(self, log_v):
-        with np.errstate(divide='ignore'):
-            return np.exp(np.log(self.m)[:, None] + log_v)
 
     def project(self, log_ratio):
         """f_j = int f phi_j dp from log(f / w) at the grid points [r, angle, 3] -> [r, angle]."""

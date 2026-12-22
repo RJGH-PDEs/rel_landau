@@ -15,7 +15,8 @@ from basis import panel_edges, panels  # noqa: E402
 from juttner.axisym import AxisymOperator  # noqa: E402
 from juttner.diagnostics import entropy  # noqa: E402
 from juttner.evolve import evolve, perturbation  # noqa: E402
-from juttner.full import FullOperator, harmonic_constant, harmonics, sparse_gaunt  # noqa: E402
+from juttner.full import FullOperator  # noqa: E402
+from juttner.harmonics import allowed, harmonic_constant, harmonics, legendre, sparse_gaunt  # noqa: E402
 from juttner.round import RoundOperator, orthonormal, roots_genlaguerre, values  # noqa: E402
 from juttner.species import halves  # noqa: E402
 
@@ -136,7 +137,7 @@ def vector_harmonics():
     E = np.stack([np.sqrt(1 - z * z) * np.cos(ph), np.sqrt(1 - z * z) * np.sin(ph), z], -1)
 
     def VWX(nu, n, e):
-        P, D, _ = layers.legendre_all(nu + 2, e @ n); P, D = P[nu][..., None], D[nu][..., None]; g = D * (n - (e @ n)[..., None] * e)
+        P, D, _ = legendre(nu + 2, e @ n); P, D = P[nu][..., None], D[nu][..., None]; g = D * (n - (e @ n)[..., None] * e)
         return np.stack([g - (nu + 1) * P * e, g + nu * P * e, np.cross(e, g)])
     worst, smallest, coul = 0., np.inf, 0.
     for rp, rq in ((.6, 1.7), (2.5, .9)):
@@ -172,7 +173,7 @@ def rotations():
     e = rng.normal(size=(400, 3)); e /= np.linalg.norm(e, axis=1)[:, None]; Y = lambda v: harmonics(L, v[:, 2], np.arctan2(v[:, 1], v[:, 0]))
     D = np.linalg.lstsq(Y(e).T, Y(e @ R).T, rcond=None)[0]                            # Yhat(R^T e) = Yhat(e) D
     f = rng.normal(size=(n, L * L)); q = X(f)
-    A = AxisymOperator(3, 4, .7, builder='quadrature', workers=1).Q; odd = max(abs(A[:, i, :, s, :, r]).max() for i in range(4) for s in range(4) for r in range(4) if not layers.allowed(i, s, r))
+    A = AxisymOperator(3, 4, .7, builder='quadrature', workers=1).Q; odd = max(abs(A[:, i, :, s, :, r]).max() for i in range(4) for s in range(4) for r in range(4) if not allowed(i, s, r))
     z, w = leggauss(2 * L); ph = 2 * np.pi * np.arange(4 * L) / (4 * L); Z, H = (a.ravel() for a in np.meshgrid(z, ph, indexing='ij')); W = np.repeat(w, 4 * L) * 2 * np.pi / (4 * L)
     H0 = np.array([harmonic_constant(l, m) * lpmv(abs(m), l, Z) * (np.cos(m * H) if m >= 0 else np.sin(-m * H)) for l in range(L) for m in range(-l, l + 1)])
     G = np.einsum('a,ia,ja,ka->ijk', W, H0, H0, H0, optimize=True); g = 0
