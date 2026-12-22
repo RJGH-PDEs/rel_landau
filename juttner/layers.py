@@ -21,19 +21,8 @@ p and at q (two species, juttner/species.py)."""
 import numpy as np
 from numpy.polynomial.legendre import leggauss
 
+from juttner.harmonics import allowed, legendre_all
 from juttner.round import roots_genlaguerre, roots_laguerre, tanh_sinh
-
-
-def legendre_all(N, z):
-    """P_nu, P_nu', P_nu'' for nu < N at z (any |z| <= 1, no division by 1 - z^2)."""
-    P, D, DD = (np.zeros((N,) + np.shape(z)) for _ in range(3)); P[0] = 1
-    if N > 1:
-        P[1], D[1] = z, 1
-    for n in range(1, N - 1):
-        P[n + 1] = ((2 * n + 1) * z * P[n] - n * P[n - 1]) / (n + 1)
-        D[n + 1] = D[n - 1] + (2 * n + 1) * P[n]
-        DD[n + 1] = DD[n - 1] + (2 * n + 1) * D[n]
-    return P, D, DD
 
 
 class Sphere:
@@ -126,10 +115,6 @@ def layer(rp, rq, N, n_c=121, M=8):
     xX = np.where(d1 > 0, -tX / np.where(d1 > 0, d1, 1), 0)                     # X(pole) = -P_nu'(1) e_x
     vV[0], vW[0], wV[0], wW[0] = -tV0[0], 0, 0, 0                               # nu = 0: V_0 = -e, W_0 = 0 = X_0
     return vV, vW, wV, wW, xX
-
-
-def allowed(li, ls, lr):
-    return (li + ls + lr) % 2 == 0 and abs(ls - lr) <= li <= ls + lr
 
 
 def pairs(Xo, Xi, n_x):

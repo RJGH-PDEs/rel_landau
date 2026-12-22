@@ -10,7 +10,7 @@ from numpy.polynomial.legendre import leggauss
 from scipy.special import eval_genlaguerre, gammaln, kve
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from juttner.axisym import AxisymOperator, legendre  # noqa: E402
+from juttner.axisym import AxisymOperator  # noqa: E402
 from juttner.evolve import etd_coefficients  # noqa: E402
 from juttner.round import Energy, kernel, roots_genlaguerre  # noqa: E402
 

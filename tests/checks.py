@@ -13,7 +13,8 @@ from juttner.evolve import evolve  # noqa: E402
 from juttner.full import FullOperator  # noqa: E402
 from juttner.plotting import table  # noqa: E402
 from juttner.round import RoundOperator  # noqa: E402
-from juttner.species import Mixture, brute, halves  # noqa: E402
+from juttner.check import brute  # noqa: E402
+from juttner.species import Mixture, halves  # noqa: E402
 
 rel = lambda a, b: float(abs(a - b).max() / abs(b).max())
 h = lambda th: kve(3, 1 / th) / kve(2, 1 / th)                                 # enthalpy per particle, m = 1

@@ -13,61 +13,12 @@ Basis: phi_{k,l,m} = c_l P_k^(l)(x) |p|^l Yhat_{l,m}(e), Yhat = sqrt(4 pi) Y wit
 f[k, l^2 + l + m], columns as in the Coulomb code. Invariants: phi_000 = 1, phi_100 linear in gamma, and
 phi_{0,1,m} = s1 (-p_x, -p_y, p_z) for m = 1, -1, 0 (Condon-Shortley phase of lpmv), s1 = c_1 sqrt(3)."""
 import numpy as np
-import scipy.sparse as sparse
 from numpy.polynomial.legendre import leggauss
-from scipy.special import eval_legendre, gammaln, lpmv
+from scipy.special import eval_legendre
 
 from juttner.axisym import AxisymOperator
+from juttner.harmonics import harmonic_constant, harmonics, sparse_gaunt
 from juttner.round import roots_genlaguerre
-
-
-def harmonic_constant(l, m):
-    """Of the real harmonic Y_{l,m} = c P_l^|m|(cos theta) (cos m phi or sin |m| phi), orthonormal on the sphere (Coulomb code)."""
-    a = abs(m)
-    c = np.sqrt((2 * l + 1) / (4 * np.pi) * np.exp(gammaln(l - a + 1) - gammaln(l + a + 1)))
-    return c * np.sqrt(2) if m else c
-
-
-def harmonics(L, z, ph):
-    """Yhat_{l,m} = sqrt(4 pi) Y_{l,m} at directions (z = cos theta, phi): [l^2 + l + m, ...]. The associated Legendre functions of lpmv
-    (Condon-Shortley phase) by their recurrence in l at fixed m, all points at once (lpmv one (l, m) at a time was most of the plotting time)."""
-    z, ph = np.asarray(z, float), np.asarray(ph, float); s = np.sqrt(np.maximum(0, 1 - z * z))
-    out = np.empty((L * L,) + z.shape); Pmm = np.ones_like(z)
-    for m in range(L):
-        if m:
-            Pmm = -(2 * m - 1) * s * Pmm                                     # P_m^m = (-1)^m (2m-1)!! (1 - z^2)^(m/2)
-        a, b = Pmm, None
-        for l in range(m, L):
-            if l == m + 1:
-                a, b = z * (2 * m + 1) * Pmm, a
-            elif l > m + 1:
-                a, b = ((2 * l - 1) * z * a - (l + m - 1) * b) / (l - m), a
-            c = np.sqrt(4 * np.pi) * harmonic_constant(l, m)
-            out[l * l + l + m] = c * a * np.cos(m * ph)
-            if m:
-                out[l * l + l - m] = np.sqrt(4 * np.pi) * harmonic_constant(l, -m) * a * np.sin(m * ph)
-    return out
-
-
-def allowed(li, ls, lr):
-    return (li + ls + lr) % 2 == 0 and abs(ls - lr) <= li <= ls + lr
-
-
-def sparse_gaunt(L):
-    """{(l_i, l_s, l_r): csr matrix [(m_i, m_s), m_r]} of the integrals of three real orthonormal harmonics, l_s >= l_r (Coulomb code)."""
-    x, w = leggauss(2 * L); M = 4 * L; phi = 2 * np.pi * np.arange(M) / M
-    Y = [np.array([harmonic_constant(l, m) * lpmv(abs(m), l, x) for m in range(-l, l + 1)]) for l in range(L)]
-    trig = np.array([np.cos(m * phi) if m >= 0 else np.sin(-m * phi) for m in range(1 - L, L)])
-    T = np.einsum('ax,bx,cx->abc', trig, trig, trig, optimize=True) * 2 * np.pi / M
-    T[abs(T) < 1e-12] = 0
-    out = {}
-    for i, s, r in ((i, s, r) for i in range(L) for s in range(L) for r in range(s + 1) if allowed(i, s, r)):
-        block = T[L - 1 - i:L + i, L - 1 - s:L + s, L - 1 - r:L + r]
-        a, b, c = np.nonzero(block)
-        v = np.einsum('zx,zx,zx,x->z', Y[i][a], Y[s][b], Y[r][c], w) * block[a, b, c]
-        keep = abs(v) > 1e-13
-        out[i, s, r] = sparse.csr_matrix((v[keep], (a[keep] * (2 * s + 1) + b[keep], c[keep])), shape=((2 * i + 1) * (2 * s + 1), 2 * r + 1))
-    return out
 
 
 class FullOperator:

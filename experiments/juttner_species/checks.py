@@ -16,7 +16,8 @@ import numpy as np
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
 from juttner.axisym import AxisymOperator  # noqa: E402
-from juttner.species import Mixture, brute, halves  # noqa: E402
+from juttner.check import brute  # noqa: E402
+from juttner.species import Mixture, halves  # noqa: E402
 
 
 def cross(n=5, L=4):

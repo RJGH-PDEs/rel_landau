@@ -12,13 +12,13 @@ import math
 
 import numpy as np
 from scipy.optimize import brentq
-from scipy.special import kve, roots_legendre
+from scipy.special import kve
 
-from juttner.axisym import AxisymOperator, legendre
+from juttner.axisym import AxisymOperator
 from juttner.diagnostics import entropy
 from juttner.evolve import etd_coefficients, perturbation
-from juttner.layers import allowed, parts
-from juttner.round import roots_genlaguerre, roots_laguerre, tanh_sinh
+from juttner.harmonics import allowed
+from juttner.layers import parts
 
 
 def bessel_ratio(nu, theta):
@@ -202,60 +202,3 @@ class Mixture:
                 c_ = e * a_ + q * (2 * Nb - Nu); y = e * e * y + f1 * Nu + 2 * f2 * (Na + Nb) + f3 * quad(c_)
             out.append(back(y) + E); t = end
         return np.array(out)
-
-
-def brute(Xp, Xq, n_x=None, n_t=None, n_c=121, n_b=None):
-    """(Jp, Jq) as halves(), by a quadrature in all the angles (AxisymOperator._node, with the basis Xp at p and Xq at q): the
-    independent check of the cross tensors. p outside, q split at the kink (theta_q x_q = theta_p x_p); one process, small sizes."""
-    n, L = Xp.n, Xp.L; N = n * L
-    n_x, n_t, n_b = n_x or 2 * n + 40, n_t or 2 * L + 6, n_b or 2 * L + 10
-    ep_, eq_ = Xp.energy, Xq.energy
-    xp, wp = roots_genlaguerre(n_x, .5); wp = wp * ep_.jacobian(xp) / Xp.Z; rp = ep_.r(xp)
-    mp, wm = roots_legendre(n_t)
-    u, wu = roots_legendre(n_x); u, wu = (u + 1) / 2, wu / 2
-    yq, wy = roots_laguerre(n_x)
-    s, ws = tanh_sinh(n_c); beta = 2 * np.pi * np.arange(n_b) / n_b
-    sn = np.sqrt(s * (2 - s)); cb, sb = np.cos(beta), np.sin(beta)
-    Jp, Jq = np.zeros((2, N, N, N))
-    for a in range(n_x):
-        cut = xp[a] * ep_.theta / eq_.theta
-        xq = np.r_[cut * u**2, cut + yq]; rq = eq_.r(xq)
-        dxq = np.r_[2 * cut * u * wu * np.exp(-xq[:n_x]), np.exp(-cut) * wy]
-        wq = dxq * rq**2 * eq_.theta / eq_.slope(rq) / Xq.Z
-        radp = Xp.radial(rp[a:a + 1]); A, B, C, xr = Xq.radial(rq); Bt = B - A * xr
-        gp, gq = np.sqrt(1 + rp[a]**2), np.sqrt(1 + rq**2)
-        for b in range(n_t):
-            st = np.sqrt(1 - mp[b]**2)
-            e_p, e1, e2 = np.array([st, 0, mp[b]]), np.array([mp[b], 0, -st]), np.array([0, 1., 0])
-            side = sn[:, None, None] * (cb[:, None] * e1 + sb[:, None] * e2)[None]
-            eq = ((1 - s)[:, None, None] * e_p + side).reshape(-1, 3)
-            dpq = (s[:, None, None] * e_p - side).reshape(-1, 3)
-            wang = (ws[:, None] * np.full(n_b, 2 * np.pi / n_b)).ravel()
-            phi_p, Gr_p, Gz_p, _ = (v[0, 0] for v in Xp.basis(radp, np.array([mp[b]])))
-            grad_p = Gr_p[None] * e_p[:, None] + Gz_p[None] * np.array([0, 0, 1.])[:, None]
-            cc = np.repeat(1 - s, n_b); ssn = np.repeat(sn, n_b)
-            y = (rp[a] - rq)[:, None, None] * e_p + rq[:, None, None] * dpq[None]
-            y2 = (rp[a] - rq)[:, None]**2 + 2 * rp[a] * rq[:, None] * np.repeat(s, n_b)[None]
-            rho = (y2 + (rp[a] * rq[:, None] * ssn[None])**2) / (gp * gq[:, None] + 1 + rp[a] * rq[:, None] * cc[None]); tau = rho + 2
-            lam = (rho + 1)**2 / (gp * gq[:, None]) / (rho * tau)**1.5
-            P = rp[a] * e_p; Qv = rq[:, None, None] * eq[None]
-            wt = lam * wq[:, None] * wang[None]
-            pe = (P @ eq.T)[None]
-            Pq = (rho * tau)[..., None] * eq[None] - y * (pe - rq[:, None])[..., None] + rho[..., None] * (P * rq[:, None, None] + Qv * pe[..., None])
-            Pz = (rho * tau)[..., None] * np.array([0, 0, 1.]) - y * y[..., 2:3] + rho[..., None] * (P * Qv[..., 2:3] + Qv * P[2])
-            Pq *= wt[..., None]; Pz *= wt[..., None]
-            kernel = {(0, 0): (eq[None] * Pq).sum(-1), (0, 1): (eq[None] * Pz).sum(-1), (1, 0): Pq[..., 2], (1, 1): Pz[..., 2]}
-            Y, Dd = legendre(L, eq[:, 2]); E = np.arange(L)[:, None] * Y - eq[:, 2] * Dd
-            test, trial = [(B, Y, 0), (C, E, 0), (C, Dd, 1)], [(Bt, Y, 0), (C, E, 0), (C, Dd, 1)]
-            W, V = np.zeros((L, n, L, n)), np.zeros((3, L, n))
-            for Ri, Ai, di in test:
-                for Rr, Ar, dr in trial:
-                    K = np.einsum('la,ra,ma->rlm', Ai, kernel[di, dr], Ar, optimize=True)
-                    W += np.einsum('lkr,mjr,rlm->lkmj', Ri, Rr, K, optimize=True)
-            for Rr, Ar, dr in trial:
-                Sg = np.einsum('rac,ma->rcm', Pz if dr else Pq, Ar, optimize=True)
-                V += np.einsum('mjr,rcm->cmj', Rr, Sg, optimize=True)
-            W = W.transpose(1, 0, 3, 2).reshape(N, N); V = V.transpose(0, 2, 1).reshape(3, N)
-            Phi = 2 * np.pi * wm[b] * wp[a] * phi_p
-            Jp += np.einsum('s,ir->isr', Phi, grad_p.T @ V); Jq += np.einsum('s,ir->isr', Phi, W)
-    return Jp, Jq
