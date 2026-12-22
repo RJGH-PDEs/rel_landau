@@ -23,6 +23,10 @@ tensor,node_counts,theta = 0.3: 8 against 16 azimuths,1.6e-15,1e-13
 tensor,vector_harmonics,"L[V], L[W], L[X] at a general point against the five coefficients, nu < 8",1.3e-13,1e-11
 tensor,vector_harmonics,Coulomb kernel: L[X] = 0,4.4e-14,1e-11
 tensor,vector_harmonics,relativistic kernel: xX is not 0 (1e-4 / smallest relative size),8.7e-03,1e+00
+tensor,massless,round data: rows of 1 and |p| of the massless tensor,7.2e-17,1e-13
+tensor,massless,theta = 100: theta^2 Q against the massless tensor,1.4e-03,1e-02
+tensor,massless,"10 / 100: it converges, error ratio x 10",2.6e-01,1e+00
+tensor,massless,"|p| ~ 1e3: vector-harmonic coefficients of degree nu >= 3, relative",4.2e-06,1e-04
 tensor,rotations,"Q(R f) = R Q(f), random f (all l, m) and rotation R",3.3e-15,1e-12
 tensor,rotations,R acts as an orthogonal matrix,3.3e-15,1e-12
 tensor,rotations,"blocks outside the selection rules, all-angles builder",3.1e-15,1e-13
@@ -69,6 +73,10 @@ basis,basis_properties,"theta -> 0: Laguerre, alpha = l + 1/2, theta = 1e-05: a_
 basis,basis_properties,"theta -> 0: Laguerre, alpha = l + 1/2: first order, |ratio / 10 - 1|",9.0e-05,1e-01
 basis,basis_properties,"theta -> oo: Laguerre, alpha = 2 l + 2, theta = 1000: a_k, b_k",2.0e-04,1e-02
 basis,basis_properties,"theta -> oo: Laguerre, alpha = 2 l + 2: first order, |ratio / 10 - 1|",2.3e-03,1e-01
+basis,basis_limits,"cold: weight and functions, k < 6, l < 4, theta = 1e-05",2.8e-03,1e-02
+basis,basis_limits,"cold: order in theta, |order - 1|",4.2e-03,1e-01
+basis,basis_limits,"hot: weight and functions, k < 6, l < 4, theta = 1000",6.3e-06,1e-02
+basis,basis_limits,"hot: order in theta, |order - 2|",9.5e-04,1e-01
 basis,overflow,"theta = 0.1: largest L is 65, as predicted (0 = yes)",0.0e+00,0e+00
 basis,overflow,"theta = 1: largest L is 46, as predicted (0 = yes)",0.0e+00,0e+00
 basis,overflow,"theta = 10: largest L is 36, as predicted (0 = yes)",0.0e+00,0e+00
@@ -84,6 +92,10 @@ symbolic,kernel_identities,S (p/g_p - q/g_q) = 0,0.0e+00,0e+00
 symbolic,kernel_identities,"S n = rho tau n, n = p x q",0.0e+00,0e+00
 symbolic,kernel_identities,"S v = |g_q p - g_p q|^2 v, v = u x n: the third eigenvalue",0.0e+00,0e+00
 symbolic,kernel_identities,rho tau = |g_q p - g_p q|^2 - |p x q|^2 (Strain-Taskovic eq. 27),0.0e+00,0e+00
+symbolic,massless_kernel,"the limit, at one pair of directions (exact)",0.0e+00,0e+00
+symbolic,massless_kernel,M (e - f) = 0,0.0e+00,0e+00
+symbolic,massless_kernel,M (e x f) = (1 - c) e x f,0.0e+00,0e+00
+symbolic,massless_kernel,M (e + f) = 2 (e + f): the third eigenvalue,0.0e+00,0e+00
 symbolic,weak_form,by parts = the symmetrised form of the note,0.0e+00,0e+00
 symbolic,weak_form,by parts = the form of the code,0.0e+00,0e+00
 symbolic,weak_form,Q_isr (note) = (T_isr + T_irs) / 2 (code),0.0e+00,0e+00

@@ -65,10 +65,11 @@ x = (γ−1)/θ, r² = θx(2+θx), r dr = γ dγ = θ(1+θx) dx. Hence w r^(2l+2
   It has a branch point at x = −2/θ, which comes close to the interval when θ is large: the reason why hot weights need more nodes (F1).
 - Z = 4πθ K₂(1/θ) e^(1/θ).
 - θ → 0: dμ_l ∝ x^(l+1/2) e^(-x) dx (Laguerre, α = l + 1/2). θ → ∞: dμ_l ∝ x^(2l+2) e^(-x) dx (α = 2l + 2). Both with a first-order error, O(θ) and O(1/θ). See F4 for the wording.
+- The basis functions and the weight converge too, one by one, to the Laguerre bases with identity mass matrix: the note's remark "one basis, two limits", with constants and signs (−1)^k. At fixed v the error is O(θ) in the cold limit and O(1/θ²) in the hot one. Fixed k and l; for the operator in the hot limit see item 12.
 
 | Code | Check | Status | Sign-off |
 |---|---|---|---|
-| `round.Energy`, `axisym.__init__` | `measure`; `basis_properties` (Z to 4e-15; recurrences to 3e-5 at θ = 1e-5 and 2e-4 at θ = 1e3, and first order) | symbolic; numerical | |
+| `round.Energy`, `axisym.__init__` | `measure`; `basis_properties` (Z to 4e-15; recurrences to 3e-5 at θ = 1e-5 and 2e-4 at θ = 1e3, and first order); `basis_limits` | symbolic; numerical | |
 
 ## 4. Basis
 
@@ -175,6 +176,23 @@ With u = p/(m_a c), g_a = (m_a c)³ f_a and time in units of m₁²c²/(C₁₁n
 | Code | Check | Status | Sign-off |
 |---|---|---|---|
 | `species.Mixture`, `layers.parts` | `species_bookkeeping`; `radial_rule_species` (heavier species at p, then at q: 4e-15; F8); `species_cross`, `species_structure`, `spitzer` (tests) | symbolic; numerical | |
+
+## 12. The massless limit (added at Rodrigo's request)
+
+Let |p|, |q| → ∞ at fixed directions e = p/|p|, f = q/|q|, c = e·f. Then γ ≈ |p|, ρ ≈ |p||q|(1−c), Λ ≈ 1/(|p||q|ρ), and (p−q)(p−q)ᵀ is negligible against ρτ and ρ pqᵀ. So
+**Φ → M = (1−c) I + efᵀ + feᵀ**: it depends on the directions only and is bounded.
+- *Structure.* M(e−f) = 0, M(e×f) = (1−c) e×f, M(e+f) = 2(e+f). So M ⪰ 0, and 1, p and |p| are conserved, since ∇|p| = e.
+- *Not uniform.* For 1−c ≲ 1/γ² the mass still matters; the limit is at fixed angle.
+- *Scaling.* With p = θv, Q ≈ θ⁻² Q_massless, in the hot limit of the basis (item 3).
+- *Low rank.* M has degree 1 in f, so L[·] of item 8 vanishes for ν ≥ 3.
+- *Round data.* e_q·M e_p = e_q·M e_q = 1 + c, both with integral 2 over c. Hence, with ⟨·⟩ the mean over v²e^(-v)/2 in v and v',
+  T_isr = ⟨P_s(v) (P_r' − P_r)(v') (P_i'(v) − P_i'(v'))⟩: polynomials only, an exact Gauss rule, no kink. An independent reference for the solver at large θ.
+
+This is a Landau operator, not the Boltzmann operator of `rel_boltz` (constant cross section). Kernels of this kind are used for gluons at small angles: literature, session 4.
+
+| Code | Check | Status | Sign-off |
+|---|---|---|---|
+| `RoundOperator`, `layers.layer` | `massless_kernel`; `massless` (θ²Q against it, K+1 = 5: 1.4e-3 at θ = 100, and decreasing; degrees ν ≥ 3: 4e-6 at \|p\| ~ 1e3) | symbolic; numerical (l = 0 only for the full operator) | |
 
 ## Not covered
 

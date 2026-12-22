@@ -32,6 +32,17 @@ def kernel_identities():
             ('rho tau = |g_q p - g_p q|^2 - |p x q|^2 (Strain-Taskovic eq. 27)', failures([rho * tau - u.dot(u) + n.dot(n)]), 0)]
 
 
+def massless_kernel():
+    """|p|, |q| -> oo at fixed directions e, f: Phi -> M = (1 - e.f) I + e f^T + f e^T."""
+    e, f = p, q; unit = lambda v: sp.reduced(sp.expand(v), [e.dot(e) - 1, f.dot(f) - 1], *p, *q)[1]; c = e.dot(f)
+    M = (1 - c) * sp.eye(3) + e * f.T + f * e.T; n, d, s = e.cross(f), e - f, e + f; bad = lambda v: sum(unit(x) != 0 for x in v)
+    t = sp.Symbol('t', positive=True); E, F = sp.Matrix([sp.Rational(3, 5), 0, sp.Rational(4, 5)]), sp.Matrix([0, sp.Rational(5, 13), sp.Rational(12, 13)])
+    P, Q = 2 * t * E, 3 * t * F; g, h = sp.sqrt(1 + 4 * t * t), sp.sqrt(1 + 9 * t * t); r = g * h - P.dot(Q); y = P - Q
+    Phi = r**2 / (g * h) / (r**2 - 1)**sp.Rational(3, 2) * ((r**2 - 1) * sp.eye(3) - y * y.T + (r - 1) * (P * Q.T + Q * P.T)); at = dict(zip([*p, *q], [*E, *F]))
+    return [('the limit, at one pair of directions (exact)', sum(sp.simplify(sp.limit(a, t, sp.oo) - b) != 0 for a, b in zip(Phi, M.subs(at))), 0),
+            ('M (e - f) = 0', bad(M * d), 0), ('M (e x f) = (1 - c) e x f', bad(M * n - (1 - c) * n), 0), ('M (e + f) = 2 (e + f): the third eigenvalue', bad(M * s - 2 * s), 0)]
+
+
 def weak_form():
     """The integrand at (p, q), with a = f(p), A = grad f(p), b = f(q), B = grad f(q), P = grad phi(p), Q = grad phi(q). Integrals over (p, q)
     are equal if the integrands agree after averaging with the swap p <-> q."""
@@ -94,4 +105,4 @@ def species_bookkeeping():
             ('mu theta equal: the bracket is parallel to V(u) - V(v)', sum(e != 0 for e in eq), 0)]
 
 
-CHECKS = {f.__name__: f for f in (kernel_identities, weak_form, measure, etd_fixed_points, species_bookkeeping)}
+CHECKS = {f.__name__: f for f in (kernel_identities, massless_kernel, weak_form, measure, etd_fixed_points, species_bookkeeping)}

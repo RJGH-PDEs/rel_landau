@@ -15,6 +15,7 @@ from basis import panel_edges, panels  # noqa: E402
 from juttner.axisym import AxisymOperator  # noqa: E402
 from juttner.evolve import evolve  # noqa: E402
 from juttner.full import FullOperator, harmonic_constant, harmonics, sparse_gaunt  # noqa: E402
+from juttner.round import RoundOperator, orthonormal, roots_genlaguerre, values  # noqa: E402
 from juttner.species import halves  # noqa: E402
 
 rel = lambda a, b: float(abs(a - b).max() / abs(b).max())
@@ -133,6 +134,17 @@ def vector_harmonics():
             ('relativistic kernel: xX is not 0 (1e-4 / smallest relative size)', float(1e-4 / smallest), 1.)]
 
 
+def massless():
+    """The hot limit: theta^2 Q against the massless Landau operator. For round data the angular integrals of its kernel are both 2, so, with v = |p| / theta
+    and < > the mean over v^2 exp(-v) / 2,  T_isr = < P_s(v) (P_r' - P_r)(v') (P_i'(v) - P_i'(v')) >: no kink, no singularity, an exact Gauss rule."""
+    n = 5; v, m = roots_genlaguerre(20, 2.); m = m / m.sum(); a, b = orthonormal(v, m, n - 1); P, D = values(a, b, v); A = (D - P) @ m
+    T = np.einsum('v,sv,iv,r->isr', m, P, D, A) - np.einsum('s,v,rv,iv->isr', P @ m, m, D - P, D); ref = (T + T.transpose(0, 2, 1)) / 2
+    d = [rel(t * t * RoundOperator(n, 'relativistic', t, n_x=200).Q, ref) for t in (10., 100.)]
+    e = 1e3; c = np.array(layers.layer(np.array([e]), np.array([1.7 * e]), 8, 161))[..., 0]                  # vV, vW, wV, wW, xX [nu]; the limit keeps nu <= 2
+    return [('round data: rows of 1 and |p| of the massless tensor', float(abs(ref[:2]).max() / abs(ref).max()), 1e-13), ('theta = 100: theta^2 Q against the massless tensor', d[1], 1e-2),
+            ('10 / 100: it converges, error ratio x 10', float(10 * d[1] / d[0]), 1.), ('|p| ~ 1e3: vector-harmonic coefficients of degree nu >= 3, relative', float(abs(c[:, 3:]).max() / abs(c).max()), 1e-4)]
+
+
 def rotations():
     """Q(R f) = R Q(f) for all m and a general rotation; the parity rule; the harmonics and the Gaunt table against scipy."""
     n, L = 4, 5; X = FullOperator(n, L, .7); rng = np.random.default_rng(5); R = np.linalg.qr(rng.normal(size=(3, 3)))[0]; R *= np.linalg.det(R)
@@ -177,4 +189,4 @@ def stepping():
     m0, m1 = (np.array(X.moments(v)) for v in (b, f)); return out + [('mass, momentum, energy at t = 400 against t = 0', float(abs(m1 - m0).max()), 1e-12)]
 
 
-CHECKS = {f.__name__: f for f in (radial_rule_cold, radial_rule_unit, radial_rule_hot, radial_rule_species, default_nodes, node_counts, vector_harmonics, rotations, linearised, stepping)}
+CHECKS = {f.__name__: f for f in (radial_rule_cold, radial_rule_unit, radial_rule_hot, radial_rule_species, default_nodes, node_counts, vector_harmonics, massless, rotations, linearised, stepping)}

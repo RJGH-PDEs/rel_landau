@@ -7,7 +7,7 @@ from pathlib import Path
 import mpmath as mp
 import numpy as np
 from numpy.polynomial.legendre import leggauss
-from scipy.special import kve
+from scipy.special import eval_genlaguerre, gammaln, kve
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from juttner.axisym import AxisymOperator, legendre  # noqa: E402
@@ -115,6 +115,26 @@ def basis_properties():
     return out
 
 
+def basis_limits():
+    """The remark "one basis, two limits" of the note: weight and test functions, with constants and signs, at fixed v (p = sqrt(theta) v or theta v)."""
+    v = np.linspace(.1, 6, 30); k = np.arange(6)[:, None]; out = []
+    for name, thetas, unit, order in (('cold', (1e-4, 1e-5), np.sqrt, 1), ('hot', (1e2, 1e3), lambda t: t, 2)):   # hot: x = gamma / theta - 1 / theta, a shift that drops out
+        d = []
+        for t in thetas:
+            X = AxisymOperator(6, 4, t, assemble=False); r = unit(t) * v; A = X.radial(r)[0]; w = np.exp(-(np.sqrt(1 + r * r) - 1) / t) / X.Z * unit(t)**3; e = []
+            e.append(abs(w / (np.exp(-v * v / 2) / (2 * np.pi)**1.5 if name == 'cold' else np.exp(-v) / (8 * np.pi)) - 1).max())
+            for l in range(4):
+                if name == 'cold':
+                    c = np.exp((1.5 * np.log(2 * np.pi) + gammaln(k + 1) - (l + .5) * np.log(2) - gammaln(k + l + 1.5)) / 2); P = eval_genlaguerre(k, l + .5, v * v / 2)
+                else:
+                    c = np.exp((np.log(8 * np.pi) + gammaln(k + 1) - gammaln(k + 2 * l + 3)) / 2); P = eval_genlaguerre(k, 2 * l + 2, v)
+                want = (-1.)**k * c * P * v**l / np.sqrt(4 * np.pi)                  # the code's harmonics are sqrt(4 pi) times orthonormal ones
+                e.append((abs(A[l] - want).max(-1) / abs(want).max(-1)).max())
+            d.append(max(e))
+        out += [(f'{name}: weight and functions, k < 6, l < 4, theta = {thetas[1]:g}', float(d[1]), 1e-2), (f'{name}: order in theta, |order - {order}|', float(abs(np.log10(d[0] / d[1]) - order)), .15)]
+    return out
+
+
 def overflow():
     """r^(2l) overflows in AxisymOperator.__init__ from the degree l with (r at the last of the 600 nodes)^(2l) > 1.8e308: it depends on theta."""
     warnings.simplefilter('ignore'); out = []; xm = roots_genlaguerre(600, .5)[0][-1]
@@ -157,4 +177,4 @@ def etd_code():
     return [('ETDRK4 coefficients against 60 digits, -1e6 <= lambda h <= 0', worst, 1e-12)]
 
 
-CHECKS = {f.__name__: f for f in (kernel_code, recurrence_cold, recurrence_unit, recurrence_hot, basis_properties, overflow, representability, etd_code)}
+CHECKS = {f.__name__: f for f in (kernel_code, recurrence_cold, recurrence_unit, recurrence_hot, basis_properties, basis_limits, overflow, representability, etd_code)}

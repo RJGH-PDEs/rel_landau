@@ -14,6 +14,8 @@
 \newcommand{\Id}{\mathrm{Id}}
 
 \newtheorem{prop}{Proposition}
+\theoremstyle{remark}
+\newtheorem*{rem}{Remark}
 
 \title{A J\"uttner-weighted Petrov--Galerkin spectral method\\ for the relativistic Landau equation}
 \author{Rodrigo Jos\'e Gonz\'alez Hern\'andez\thanks{Oden Institute for Computational Engineering and Sciences, University of Texas at Austin, Austin, TX 78712, USA (rodrigogonzalez@utexas.edu).} \and Irene M. Gamba\thanks{Department of Mathematics and Oden Institute for Computational Engineering and Sciences, University of Texas at Austin, Austin, TX 78712, USA (gamba@math.utexas.edu).}}
@@ -79,6 +81,26 @@ Q_{isr}=-\frac12\iint\big(\nabla\phi_i(\bp)-\nabla\phi_i(\bq)\big)\cdot\Phi(\bp,
 \paragraph{What the change of variables does.} By~\eqref{eq:x}, $x\approx r^2/(2\theta)$ for $r\ll1$ and $x\approx r/\theta$ for $r\gg1$: the basis is Gaussian-like and smooth near $\bp=0$ and decays exponentially in the tail, like the relativistic equilibrium. Since $r^2=\gamma^2-1$, every polynomial in $r^2$ is a polynomial in $\gamma$, so the radial polynomials of the Gaussian scheme are still in the span (degree $n$ in $r^2$ is degree $2n$ in $\gamma$).
 
 \paragraph{The radial polynomials.} Unlike the Gaussian and exponential weights, $\mu_l$ is not the measure of a classical family of orthogonal polynomials: for finite $\theta$ the factor $(2+\theta x)^{l+1/2}(1+\theta x)$ is not a power of $x$. The $P^{(l)}_k$ are therefore generated numerically, by Gram--Schmidt in its stable form, the Lanczos (Stieltjes) procedure, which returns their three-term recurrence; the inner products are computed with a generalised Gauss--Laguerre rule. In the two limits of $\theta$ the measure becomes classical and the earlier trial and test spaces are recovered. As $\theta\to0$, $\dd\mu_l\propto e^{-x}x^{l+1/2}\dd x$, so $P^{(l)}_k$ tends to a multiple of the Laguerre polynomial $L^{(l+1/2)}_k(x)$, and with $\bp=\sqrt\theta\,\mathbf v$, $x\to|\mathbf v|^2/2$: these functions span the Gaussian-weight spaces. As $\theta\to\infty$, $\dd\mu_l\propto e^{-x}x^{2l+2}\dd x$, so $P^{(l)}_k$ tends to a multiple of $L^{(2l+2)}_k(x)$, with $x\approx r/\theta$: these span the exponential-weight spaces. The polynomials themselves differ from those of~\cite{gonzalez2026petrov} by a factor $2$ in the argument (there $L^{(l+1/2)}_k(r^2)$ with the weight $e^{-r^2/2}$, and $L^{(2l+2)}_k(r)$ with $e^{-r/2}$): those are orthogonal for the square of the weight, these for the weight itself, which is what makes the mass matrix the identity.
+
+\begin{rem}[Informal: one basis, two limits]
+The basis~\eqref{eq:basis} is a one-parameter family, and its two limits are classical bases, function by function and not only as spaces. Fix $k,l,m$ and measure the momentum in its thermal unit.
+\begin{itemize}
+\item \emph{Cold, non-relativistic limit}, $\theta\to0$ with $\bp=\sqrt\theta\,\mathbf v$ and $\mathbf v$ fixed. Then $x\to|\mathbf v|^2/2$, and
+\[
+\theta^{3/2}\,w\to\frac{e^{-|\mathbf v|^2/2}}{(2\pi)^{3/2}},\quad
+\phi_{klm}\to(-1)^k c_{kl}\,L^{(l+1/2)}_k\!\big(|\mathbf v|^2/2\big)\,|\mathbf v|^l\,Y_{lm},\quad
+c_{kl}^2=\frac{(2\pi)^{3/2}\,k!}{2^{l+1/2}\,\Gamma(k+l+\frac32)} .
+\]
+\item \emph{Hot, ultra-relativistic (massless) limit}, $\theta\to\infty$ with $\bp=\theta\,\mathbf v$ and $\mathbf v$ fixed. Then $x\to|\mathbf v|$, and
+\[
+\theta^{3}\,w\to\frac{e^{-|\mathbf v|}}{8\pi},\qquad
+\phi_{klm}\to(-1)^k d_{kl}\,L^{(2l+2)}_k\!\big(|\mathbf v|\big)\,|\mathbf v|^l\,Y_{lm},\qquad
+d_{kl}^2=\frac{8\pi\,k!}{(k+2l+2)!} .
+\]
+With $\mathbf v=\mathbf r/2$ the weight is $e^{-|\mathbf r|/2}$ and the polynomials are $L^{(2l+2)}_k(|\mathbf r|/2)$.
+\end{itemize}
+The reason is that the measure determines its orthonormal polynomials (up to sign): $\mu_l$ converges, with all its moments, to $x^{l+1/2}e^{-x}\dd x$ and to $x^{2l+2}e^{-x}\dd x$, up to constants. The mass matrix is the identity for every $\theta$ and in both limits. The energy among the test functions goes along: $(\gamma-1)/\theta\to|\mathbf v|^2/2$ in the first limit and $|\mathbf v|$ in the second. So the non-relativistic, the relativistic and the massless discretisations use one basis, at $\theta\to0$, finite $\theta$ and $\theta\to\infty$. This is a statement about the basis, for fixed $k$ and $l$; the collision operator has to be followed separately in each limit.
+\end{rem}
 
 \section{Conservation and equilibrium}
 
