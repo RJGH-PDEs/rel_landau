@@ -11,7 +11,7 @@ equilibrium is a steady state.
 |---|---|
 | `juttner/` | the solver |
 | `tests/` | the regression net: golden outputs and structural checks |
-| `paper/` | the audit of the mathematics (`audit.md`) and its check scripts |
+| `paper/` | `main.tex`: the reading draft, every derivation with the function and the check in the margin; `experiment.py`: its experiment; `check.py`: ties the text to the code and the data; `audit.md` and `audit/`: the audit of the mathematics |
 | `experiments/` | exploratory runs, one folder each, with a README (question, answer, checks, figures) |
 | `docs/notes/` | the method note (`juttner_note`) and the several-species note (`juttner_species`), LaTeX |
 | `docs/history/` | the original proposal and first literature search |

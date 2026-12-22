@@ -1,0 +1,504 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,left=1.9cm,textwidth=13.3cm,marginparsep=0.4cm,marginparwidth=5.2cm,top=2.3cm,bottom=2.3cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,amsthm,mathtools,booktabs,graphicx,xcolor,cite,etoolbox}
+\usepackage[hidelinks]{hyperref}
+
+% --- links to the code: \impl[eq:label]{module.function,...}{audit:check,tests:check,...}. paper/check.py verifies every name.
+\makeatletter
+\newcommand{\impl}[3][]{\marginpar{\raggedright\scriptsize\color{black!65}%
+  \ifstrempty{#1}{}{(\ref{#1})\ }%
+  \ifstrempty{#2}{}{\textit{code}\@for\@tempa:=#2\do{\\\texttt{\expandafter\detokenize\expandafter{\@tempa}}}}%
+  \ifstrempty{#3}{}{\ifstrempty{#2}{}{\\}\textit{checked by}\@for\@tempa:=#3\do{\\\texttt{\expandafter\detokenize\expandafter{\@tempa}}}}}}
+% --- measured numbers: \val{key}, defined in numbers.tex, which paper/check.py writes from the data files.
+\newcommand{\defval}[2]{\expandafter\gdef\csname val@#1\endcsname{#2}}
+\newcommand{\val}[1]{\ifcsname val@#1\endcsname\csname val@#1\endcsname\else\PackageError{main}{no value #1}{}\fi}
+\makeatother
+\input{numbers}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\bp}{\mathbf{p}}
+\newcommand{\bq}{\mathbf{q}}
+\newcommand{\be}{\mathbf{e}}
+\newcommand{\bn}{\mathbf{n}}
+\newcommand{\bu}{\mathbf{u}}
+\newcommand{\bU}{\mathbf{U}}
+\newcommand{\bV}{\mathbf{V}}
+\newcommand{\bW}{\mathbf{W}}
+\newcommand{\bX}{\mathbf{X}}
+\newcommand{\bF}{\mathbf{F}}
+\newcommand{\cL}{\mathcal{L}}
+\newcommand{\gp}{\gamma_p}
+\newcommand{\gq}{\gamma_q}
+\newcommand{\dd}{\,\mathrm{d}}
+\newcommand{\Id}{\mathrm{I}}
+\newcommand{\gS}{\nabla_{\!S}}
+\newcommand{\Yh}{\widehat Y}
+\newcommand{\Ph}{\widehat P}
+\newcommand{\code}[1]{\texttt{\detokenize{#1}}}
+\newtheorem{prop}{Proposition}
+\theoremstyle{remark}
+\newtheorem{rem}{Remark}
+\sloppy
+
+\title{A J\"uttner-weighted Petrov--Galerkin method\\ for the relativistic Landau equation:\\ the scheme as it is in the code}
+\author{Rodrigo Jos\'e Gonz\'alez Hern\'andez}
+\date{Reading draft, \today}
+
+\begin{document}
+\maketitle
+
+\noindent\textbf{What this is.} A private draft, to learn the method again from the beginning and to audit it. It expands \code{docs/notes/juttner_note}: every step from the equation to the numbers is derived here, including the quadrature, which the note leaves out.
+
+\medskip\noindent\textbf{How to read it.} The margin says which function implements an equation and which check tests it.
+\begin{itemize}\setlength\itemsep{0pt}
+\item \code{round.kernel} means the function \code{kernel} in \code{juttner/round.py}.
+\item \code{audit:x} is run by \code{python3 paper/audit/run.py x}, and \code{tests:x} by \code{python3 tests/run.py x}. Item by item, with room for your signature: \code{paper/audit.md}.
+\item Every measured number comes from a data file, through \code{paper/check.py}, which also verifies that each name in the margin exists. It cannot tell whether an equation is \emph{right}: that is what the reading is for.
+\end{itemize}
+
+\tableofcontents
+
+\section{The idea in one page}
+
+We solve the space-homogeneous relativistic Landau equation for one species. The unknown $f(t,\bp)$ is expanded in functions $\psi_j=w\,\phi_j$, and the equation is tested with the $\phi_j$. Three choices make the scheme.
+\begin{enumerate}\setlength\itemsep{1pt}
+\item \textbf{The weight is the equilibrium.} $w$ is the J\"uttner distribution at rest at a temperature $\theta$. So the equilibrium is one basis function, and a steady state of the scheme.
+\item \textbf{The radial variable is the energy.} $\phi$ is a polynomial in $\gamma$ times $r^lY_{lm}$. So $1$, $\bp$ and $\gamma$ are test functions, and mass, momentum and energy are conserved exactly, whatever the quadrature.
+\item \textbf{The polynomials are orthonormal for $w$.} So the mass matrix is the identity.
+\end{enumerate}
+What remains is a tensor $Q_{isr}$ of integrals over $\R^6$, computed once. Rotations reduce it to axisymmetric functions (Section~\ref{sec:rot}), and vector spherical harmonics reduce the angular integrals to one dimension (Section~\ref{sec:quad}). Then the equation is a system of quadratic ODEs.
+
+\section{The equation}
+
+\paragraph{Units.}\impl{units.time_unit,units.theta}{tests:time_unit}
+Momentum is in units of $mc$, energy and temperature in units of $mc^2$, so $\theta=kT/mc^2$, and $f$ has mass $1$ for the density $n_0$. Time is in units of $1/(2\pi r_e^2c\,n_0\ln\Lambda_{\rm C})$ for electrons, $r_e$ the classical radius and $\ln\Lambda_{\rm C}$ the Coulomb logarithm. Write $r=|\bp|$, $\gp=\sqrt{1+|\bp|^2}$, $\gq=\sqrt{1+|\bq|^2}$.
+
+\paragraph{The equation.} $\partial_tf=Q(f,f)$, with~\cite{beliaev1956relativistic,strain2019entropy}
+\impl[eq:landau]{}{tests:coulomb,tests:spitzer}
+\begin{equation}\label{eq:landau}
+Q(f,f)(\bp)=\nabla_p\cdot\int_{\R^3}\Phi(\bp,\bq)\big(f(\bq)\nabla f(\bp)-f(\bp)\nabla f(\bq)\big)\dd\bq .
+\end{equation}
+
+\paragraph{The kernel.}\impl[eq:kernel]{round.kernel_scalars,round.kernel}{audit:kernel_identities,audit:kernel_code}
+In the form of Strain and Taskovi\'c, $\Phi=\Lambda\,S$ with $\rho=\gp\gq-\bp\cdot\bq-1\ge0$, $\tau=\rho+2$, and
+\begin{equation}\label{eq:kernel}
+\Lambda=\frac{(\rho+1)^2}{\gp\gq}\,(\rho\tau)^{-3/2},\qquad
+S=\rho\tau\,\Id-(\bp-\bq)(\bp-\bq)^{\top}+\rho\,(\bp\bq^{\top}+\bq\bp^{\top}).
+\end{equation}
+With $\varrho=\rho+1$, the relative Lorentz factor of the two particles, $\rho\tau=\varrho^2-1$, and expanding the square,
+\begin{equation}\label{eq:BB}
+S=(\varrho^2-1)\,\Id-\bp\bp^{\top}-\bq\bq^{\top}+\varrho\,(\bp\bq^{\top}+\bq\bp^{\top}).
+\end{equation}
+\impl[eq:BB]{}{audit:kernel_identities}
+
+\begin{prop}[The kernel]\label{prop:kernel}
+$\Phi$ is symmetric as a matrix and in $(\bp,\bq)$. For $\bp,\bq$ linearly independent its eigenvectors are
+\[
+\bU=\gq\bp-\gp\bq,\qquad \bn=\bp\times\bq,\qquad \bU\times\bn,
+\]
+and those of $S$ have eigenvalues $0$, $\rho\tau$ and $|\bU|^2$. So $\Phi\succeq0$, and its null space is spanned by
+\begin{equation}\label{eq:null}
+\bu(\bp,\bq)=\frac{\bp}{\gp}-\frac{\bq}{\gq}=\frac{\bU}{\gp\gq},
+\end{equation}
+the difference of the two velocities.
+\end{prop}
+\impl[eq:null]{}{audit:kernel_identities}
+\begin{proof}
+Use $|\bp|^2=\gp^2-1$, $|\bq|^2=\gq^2-1$, $\bp\cdot\bq=\gp\gq-\varrho$. Then $\bp\cdot\bU=\varrho\gp-\gq$ and $\bq\cdot\bU=\gp-\varrho\gq$. In $S\bU$, the coefficient of $\bp$ is
+\[
+(\varrho^2-1)\gq-(\varrho\gp-\gq)+\varrho(\gp-\varrho\gq)=0,
+\]
+and that of $\bq$ vanishes in the same way. $S\bn=\rho\tau\,\bn$ because $\bn\perp\bp,\bq$. $S$ maps the plane of $\bp$ and $\bq$ to itself and is symmetric, so the direction of the plane orthogonal to $\bU$, which is $\bU\times\bn$, is the third eigenvector. Its eigenvalue is the trace of $S$ on the plane,
+\[
+2(\varrho^2-1)-|\bp|^2-|\bq|^2+2\varrho\,\bp\cdot\bq=2\varrho\gp\gq-\gp^2-\gq^2=|\bU|^2 .\qedhere
+\]
+\end{proof}
+
+\paragraph{No cancellation at $\bp=\bq$.}\impl[eq:rho]{round.kernel_scalars}{audit:kernel_code}
+$\rho$ is a difference of nearly equal numbers there, exactly where $\Phi$ is singular. The code uses
+\begin{equation}\label{eq:rho}
+\rho=\frac{|\bp-\bq|^2+|\bp\times\bq|^2}{\gp\gq+1+\bp\cdot\bq},
+\end{equation}
+which follows from $\rho\,(\gp\gq+1+\bp\cdot\bq)=(\gp\gq)^2-(1+\bp\cdot\bq)^2$ by expanding. Against 60 digits, down to $|\bp-\bq|/|\bp|=10^{-8}$, the error is \val{kernel}.
+
+\paragraph{Small momenta.} Then $\rho\approx|\bp-\bq|^2/2$ and $\tau\approx2$, and with $\mathbf y=\bp-\bq$ the kernel tends to $(\Id-\mathbf y\mathbf y^\top/|\mathbf y|^2)/|\mathbf y|$: the Landau kernel for Coulomb collisions. The singularity at $\bp=\bq$ is $1/|\mathbf y|$ in both cases.
+
+\section{The weak form, twice}\label{sec:weak}
+
+The note and the code write the weak form differently. Both are right; this section is the bridge.
+
+\paragraph{By parts.} Multiply~\eqref{eq:landau} by a smooth $\phi$ and integrate:
+\[
+\int Q(f,f)\phi\dd\bp=-\iint\nabla\phi(\bp)\cdot\Phi\,\big(f(\bq)\nabla f(\bp)-f(\bp)\nabla f(\bq)\big)\dd\bq\dd\bp .
+\]
+There are no boundary terms: at infinity $f$ decays exponentially and $\Phi$ grows polynomially; on a small sphere $|\bp-\bq|=\varepsilon$, $\Phi=O(1/\varepsilon)$, the bracket is $O(\varepsilon)$ and the area $O(\varepsilon^2)$.
+
+\paragraph{The form of the note.} Exchanging $\bp$ and $\bq$ changes the sign of the bracket and not $\Phi$. Averaging the two versions,
+\impl[eq:weak]{}{audit:weak_form}
+\begin{equation}\label{eq:weak}
+\int Q(f,f)\phi\dd\bp=-\frac12\iint\big(\nabla\phi(\bp)-\nabla\phi(\bq)\big)\cdot\Phi\,\big(f(\bq)\nabla f(\bp)-f(\bp)\nabla f(\bq)\big)\dd\bp\dd\bq .
+\end{equation}
+This one shows conservation and the sign of the entropy production.
+
+\paragraph{The form of the code.} Exchange $\bp$ and $\bq$ in the first term only. Then $f(\bp)\nabla f(\bq)$ is a common factor:
+\impl[eq:weakcode]{layers.assemble}{audit:weak_form}
+\begin{equation}\label{eq:weakcode}
+\int Q(f,f)\phi\dd\bp=\iint f(\bp)\,\nabla f(\bq)\cdot\Phi\,\big(\nabla\phi(\bp)-\nabla\phi(\bq)\big)\dd\bp\dd\bq .
+\end{equation}
+Note the sign, and that there is no $\tfrac12$. Only one factor is differentiated, always the one at $\bq$, so there is one integral to compute instead of two.
+
+\section{The basis}
+
+\paragraph{The radial variable.} For a fixed $\theta>0$,\impl[eq:x]{round.Energy}{audit:measure}
+\begin{equation}\label{eq:x}
+x=\frac{\gamma-1}{\theta},\qquad r^2=\theta x(2+\theta x),\qquad r\dd r=\gamma\dd\gamma=\theta(1+\theta x)\dd x .
+\end{equation}
+The weight is the J\"uttner distribution at rest,\impl[eq:w]{axisym.AxisymOperator}{audit:basis_properties}
+\begin{equation}\label{eq:w}
+w=\frac{e^{-x}}{Z},\qquad Z=\int_{\R^3}e^{-x}\dd\bp=4\pi\theta\,K_2(1/\theta)\,e^{1/\theta}.
+\end{equation}
+
+\paragraph{Test and trial functions.} With $Y_{lm}$ the real spherical harmonics, orthonormal on the sphere,\impl[eq:basis]{axisym.AxisymOperator.basis,harmonics.harmonics}{audit:basis_properties,audit:rotations}
+\begin{equation}\label{eq:basis}
+\phi_{klm}(\bp)=P^{(l)}_k(x)\,r^l\,Y_{lm}(\bp/r),\qquad\psi_{klm}=w\,\phi_{klm},
+\end{equation}
+for $0\le k\le K$, $0\le l\le L$, $|m|\le l$, where $P^{(l)}_k$ has degree $k$ and is orthonormal for the measure $w\,r^{2l+2}\dd r$. By~\eqref{eq:x} this measure is, in $x$,\impl[eq:mu]{round.Energy.jacobian}{audit:measure}
+\begin{equation}\label{eq:mu}
+\dd\mu_l(x)=\frac{\theta^{l+3/2}}{Z}\,e^{-x}\,\big(x(2+\theta x)\big)^{l+1/2}(1+\theta x)\dd x .
+\end{equation}
+Therefore the mass matrix is the identity,\impl[eq:mass]{axisym.AxisymOperator.basis}{audit:basis_properties}
+\begin{equation}\label{eq:mass}
+\int\phi_i\,\psi_j\dd\bp=\int w\,\phi_i\,\phi_j\dd\bp=\delta_{ij},
+\end{equation}
+and the coefficients of $f=\sum_jf_j\psi_j$ are its moments, $f_j=\int f\phi_j\dd\bp$. With a quadrature that the code does not use, the mass matrix differs from $\Id$ by \val{mass}.
+
+\paragraph{Counting.} The code counts functions: \code{n} is $K+1$ and \code{L} is $L+1$. The sizes quoted below, such as $16\times14$, are these counts, radial $\times$ angular.
+
+\paragraph{Normalisation in the code.}\impl{axisym.AxisymOperator.radial,harmonics.zonal}{}
+The functions $\phi_{klm}$ are the same, but split differently. The code uses $\Yh_{lm}=\sqrt{4\pi}\,Y_{lm}$, so that $\Yh_{l0}=\sqrt{2l+1}\,P_l(\cos\vartheta)$ with $P_l$ Legendre, and polynomials $\Ph^{(l)}_k$ orthonormal for the \emph{probability} measure proportional to $\mu_l$, so $\Ph_0=1$. Then
+\[
+\phi_{klm}=c_l\,\Ph^{(l)}_k(x)\,r^l\,\Yh_{lm},\qquad c_l=\Big(\int w\,r^{2l}\dd\bp\Big)^{-1/2},\qquad P^{(l)}_k=\sqrt{4\pi}\,c_l\,\Ph^{(l)}_k .
+\]
+
+\paragraph{Four facts.}
+\begin{itemize}\setlength\itemsep{2pt}
+\item \emph{The invariants are test functions} (if $K,L\ge1$): $\phi_{000}=1$; $r\,Y_{1m}$ are the coordinates $p_j$, up to constants; $\gamma=1+\theta x$ is in the span of $P^{(0)}_0$ and $P^{(0)}_1$. This is where the energy variable matters: with polynomials in $r$ or $r^2$, $\gamma$ is not in the space.
+\item \emph{Smooth at $\bp=0$:} $r^lY_{lm}$ is a polynomial in $\bp$, and $\gamma$ is a smooth function of $|\bp|^2$. A weight $e^{-r}$ would have a cusp there.
+\item \emph{Right tail:} $x\approx r^2/2\theta$ for small $r$ and $x\approx r/\theta$ for large $r$. The weight is a Gaussian near $0$ and decays exponentially, like the solution.
+\item \emph{Complete} in $H=L^2(w^{-1}\dd\bp)$: expand $f/w$ in harmonics; the radial factors are in $L^2(\mu_l)$, where polynomials are dense because $\mu_l$ has an exponential moment~\cite{BergChristensen1981}.
+\end{itemize}
+
+\begin{prop}[What can be represented]\label{prop:rep}
+A J\"uttner distribution at temperature $\theta_b$, drifting with four-velocity $\bU$, $U_0=\sqrt{1+|\bU|^2}$, is in $H$ if and only if
+\begin{equation}\label{eq:rep}
+\theta>\tfrac12\,(U_0+|\bU|)\,\theta_b .
+\end{equation}
+\end{prop}
+\impl[eq:rep]{}{audit:representability}
+\begin{proof}
+Let $J=\exp(-(U_0\gamma-\bU\cdot\bp)/\theta_b)$. Along $\bU$, as $r\to\infty$, $\log(J^2/w)=r\,\big(1/\theta-2(U_0-|\bU|)/\theta_b\big)+O(1)$, and it is smaller in every other direction. The integral converges when the slope is negative. Since $(U_0-|\bU|)(U_0+|\bU|)=1$, that is~\eqref{eq:rep}. At equality it diverges too: near the direction of $\bU$ the exponent loses only $O(r\vartheta^2)$, so the integral over angles gives $1/r$, and $\int r^2\,r^{-1}\dd r=\infty$.
+\end{proof}
+\noindent At rest: $\theta_b<2\theta$. Outside $H$ no number of functions helps. Fast, hot beams are the weak point of a basis centred at rest (Appendix~\ref{app:explore}).
+
+\paragraph{Computing the polynomials.}\impl[eq:recurrence]{round.orthonormal,round.values,round.roots_genlaguerre}{audit:recurrence_cold,audit:recurrence_unit,audit:recurrence_hot,audit:overflow}
+For finite $\theta$, $\mu_l$ is not a classical measure, so the recurrence
+\begin{equation}\label{eq:recurrence}
+x\,\Ph_k=b_{k+1}\Ph_{k+1}+a_k\Ph_k+b_k\Ph_{k-1}
+\end{equation}
+is computed. The measure is replaced by a Gauss--Laguerre rule with 600 nodes for $x^{1/2}e^{-x}\dd x$, the rest of~\eqref{eq:mu} going into the weights. The Lanczos procedure with full reorthogonalisation, applied to $\mathrm{diag}(x_n)$ and the vector of the square roots of the weights, gives $a_k,b_k$~\cite{Gautschi1982}. Against 110-digit arithmetic the worst error is \val{recurrence}. The factor $r^{2l}$ overflows for large $l$: the code works up to 65, 46 and 36 degrees at $\theta=0.1$, $1$ and $10$.
+
+\paragraph{Mass, momentum, energy from the coefficients.}\impl[eq:moments]{axisym.AxisymOperator.moments,full.FullOperator.moments}{audit:basis_properties,tests:full_small}
+From $x=a_0+b_1\Ph^{(0)}_1$ and $\phi_{010}=\sqrt3\,c_1\,p_z$,
+\begin{equation}\label{eq:moments}
+\int f=f_{000},\qquad\int f\,p_z=\frac{f_{010}}{\sqrt3\,c_1},\qquad\int f\,\gamma=(1+\theta a_0)\,f_{000}+\theta\,b_1\,f_{100}.
+\end{equation}
+
+\paragraph{Two limits.}\impl{}{audit:basis_limits}
+As $\theta\to0$ with $\bp=\sqrt\theta\,\mathbf v$, $\dd\mu_l\propto x^{l+1/2}e^{-x}\dd x$ and $x\to|\mathbf v|^2/2$: Gaussian weight and Laguerre polynomials $L^{(l+1/2)}_k(|\mathbf v|^2/2)$. As $\theta\to\infty$ with $\bp=\theta\mathbf v$, $\dd\mu_l\propto x^{2l+2}e^{-x}\dd x$ and $x\to|\mathbf v|$: exponential weight and $L^{(2l+2)}_k(|\mathbf v|)$. These are the spaces of the earlier Gaussian and exponential schemes~\cite{gonzalez2026petrov}, here with an identity mass matrix.
+
+\section{The scheme}
+
+Insert $f=\sum_jf_j\psi_j$ and $\phi=\phi_i$ in~\eqref{eq:weakcode}. By~\eqref{eq:mass},\impl[eq:ode]{axisym.AxisymOperator,layers.assemble}{tests:builders,tests:axisym_layers}
+\begin{equation}\label{eq:ode}
+\frac{\dd f_i}{\dd t}=\sum_{s,r}T_{isr}f_sf_r,\qquad
+T_{isr}=\iint\psi_s(\bp)\,\nabla\psi_r(\bq)\cdot\Phi\,\big(\nabla\phi_i(\bp)-\nabla\phi_i(\bq)\big)\dd\bp\dd\bq .
+\end{equation}
+The index order is always $[i,s,r]$: test, $f(\bp)$, $\nabla f(\bq)$. Only the part symmetric in $(s,r)$ matters, and inserting the expansion in~\eqref{eq:weak} instead gives exactly that part:\impl[eq:Q]{axisym.AxisymOperator}{audit:weak_form}
+\begin{equation}\label{eq:Q}
+Q_{isr}=\tfrac12\,(T_{isr}+T_{irs}).
+\end{equation}
+The code builds $T$ and then symmetrises it.
+
+\begin{prop}[Conservation]\label{prop:cons}
+If $K,L\ge1$, the solution of~\eqref{eq:ode} conserves $\int f$, $\int f\,\bp$ and $\int f\,\gamma$ exactly.
+\end{prop}
+\impl{}{tests:full_small,audit:linearised}
+\begin{proof}
+For $\phi=1$, $p_j$, $\gamma$ the difference $\nabla\phi(\bp)-\nabla\phi(\bq)$ is $0$, $0$ and $\bu(\bp,\bq)$. $\Phi$ is symmetric and $\Phi\bu=0$ by~\eqref{eq:null}, so the integrand in~\eqref{eq:ode} is zero at every $(\bp,\bq)$.
+\end{proof}
+\noindent Two consequences. The rows of $T$ for the invariants vanish \emph{for any quadrature}: conservation holds even with a bad rule, so it says nothing about the accuracy of the integrals. And the conserved quantities are single coefficients, by~\eqref{eq:moments}, so any time stepper keeps them. The code records the size of these rows, which is rounding, and sets them to $0$.
+
+\begin{prop}[Equilibrium]\label{prop:eq}
+$Q(w,w)=0$.
+\end{prop}
+\impl{}{tests:builders,audit:linearised}
+\begin{proof}
+Since $\nabla\log w=-\theta^{-1}\bp/\gamma$,
+\[
+w(\bq)\nabla w(\bp)-w(\bp)\nabla w(\bq)=-\theta^{-1}w(\bp)w(\bq)\,\bu(\bp,\bq),
+\]
+and $\Phi\bu=0$.
+\end{proof}
+\noindent The same computation with $\nabla\log J=-(U_0\bp/\gamma-\bU)/\theta_b$ shows that every drifting J\"uttner is an equilibrium of the equation. In the scheme, only $w$ is one exactly; the others are approximated.
+
+\begin{prop}[Linearisation]\label{prop:lin}
+Write $f=w+g$. Then $\dot g=-Dg+Q(g,g)$ with\impl[eq:D]{axisym.AxisymOperator.linearized,evolve.linear_matrices}{audit:linearised}
+\begin{equation}\label{eq:D}
+D_{ij}=\frac12\iint w(\bp)w(\bq)\big(\nabla\phi_i(\bp)-\nabla\phi_i(\bq)\big)\cdot\Phi\,\big(\nabla\phi_j(\bp)-\nabla\phi_j(\bq)\big)\dd\bp\dd\bq .
+\end{equation}
+$D$ is symmetric and nonnegative, and its kernel is exactly $\operatorname{span}\{1,\bp,\gamma\}$.
+\end{prop}
+\begin{proof}
+\emph{The formula.} Put $f=w(1+\varepsilon h)$. Then
+\[
+f(\bq)\nabla f(\bp)-f(\bp)\nabla f(\bq)=w(\bp)w(\bq)\big[(\cdots)\,\bu+\varepsilon(\nabla h(\bp)-\nabla h(\bq))+O(\varepsilon^2)\big].
+\]
+$\Phi$ removes the first term, and~\eqref{eq:weak} gives~\eqref{eq:D} for $h=\phi_j$. In terms of the tensor, $D=-2\,Q[:,w,:]$.
+
+\emph{The kernel.} $D\succeq0$ since $\Phi\succeq0$. Suppose the quadratic form vanishes for a smooth $h$. Then $\nabla h(\bp)-\nabla h(\bq)=\lambda(\bp,\bq)\,\bu(\bp,\bq)$ for all $\bp\ne\bq$, first for linearly independent pairs and then by continuity. With $\bq=0$: $\nabla h(\bp)=\mathbf c+\lambda(\bp)\,\bp/\gp$. Substituting back,
+\[
+\lambda(\bp)\frac{\bp}{\gp}-\lambda(\bq)\frac{\bq}{\gq}=\lambda(\bp,\bq)\Big(\frac{\bp}{\gp}-\frac{\bq}{\gq}\Big),
+\]
+so $\lambda(\bp)=\lambda(\bq)$ when $\bp,\bq$ are independent. Any two nonzero momenta are both independent of some third one, so $\lambda$ is constant and $h=c_0+\mathbf c\cdot\bp+\lambda\gamma$.
+\end{proof}
+\noindent The computed $D$ is not symmetric by construction. Its asymmetry, \val{asymmetry}, therefore measures the quadrature.
+
+\paragraph{What is not guaranteed.} Positivity of $f$, and decay of the entropy for the discrete solution. The entropy $H=\int f\log(f/w)$ decreases for the equation, because $\Phi\succeq0$ in~\eqref{eq:weak} with $\phi=\log f$; but $\log f_h$ is not a test function. We monitor both.\impl{diagnostics.entropy}{audit:entropy_code}
+
+\section{Rotations: only $m=0$ is computed}\label{sec:rot}
+
+$\rho$ and $\Lambda$ depend on $|\bp|,|\bq|$ and $\bp\cdot\bq$ only, so $\Phi(R\bp,R\bq)=R\,\Phi(\bp,\bq)\,R^\top$ for every orthogonal $R$. Since $w$ and the radial factors are invariant, $T_{isr}$, for fixed $k$'s and $l$'s, is a trilinear form on harmonics of degrees $l_i,l_s,l_r$ that is invariant under rotations. Such forms are a space of dimension $1$ if $|l_s-l_r|\le l_i\le l_s+l_r$, and $0$ otherwise. The integral of three harmonics is one of them, and it is not zero when $l_i+l_s+l_r$ is even; the inversion $\bp\mapsto-\bp$ removes the odd sums. Hence~\cite{hanke2023,hiemstra2026wigner}\impl[eq:fact]{full.FullOperator,harmonics.sparse_gaunt,harmonics.triples}{audit:rotations,tests:rotation}
+\begin{equation}\label{eq:fact}
+Q_{(k_il_im_i),(k_sl_sm_s),(k_rl_rm_r)}=A^{l_il_sl_r}_{k_ik_sk_r}\,G_{(l_im_i),(l_sm_s),(l_rm_r)},
+\end{equation}
+with $G=\int_{S^2}Y_{l_im_i}Y_{l_sm_s}Y_{l_rm_r}\dd\sigma$. $A$ does not depend on the $m$'s, so it follows from the axisymmetric entries,\impl[eq:A]{full.FullOperator}{tests:full_small}
+\begin{equation}\label{eq:A}
+A^{l_il_sl_r}_{k_ik_sk_r}=Q_{(k_il_i0),(k_sl_s0),(k_rl_r0)}\big/G_{(l_i0),(l_s0),(l_r0)} .
+\end{equation}
+The full 3D operator costs one axisymmetric quadrature. By the symmetry in $(s,r)$ only $l_s\ge l_r$ is stored, and those blocks count twice in the product when $l_s\neq l_r$. In particular $D$ is block diagonal, one $k\times k$ matrix per $l$, the same for all $m$. For random data and a random rotation, $Q(Rf)=RQ(f)$ to \val{rotation}.
+
+\section{The quadrature}\label{sec:quad}
+
+We need~\eqref{eq:ode} for $m=0$. For each pair of radii there is an integral over two directions, with a singularity at $\bp=\bq$; then two radial integrals, with a kink where the radii are equal. Write $\bp=r_p\be$, $\bq=r_q\be'$, and split
+\[
+T=J_p-J_q,
+\]
+$J_p$ with $\nabla\phi_i(\bp)$ and $J_q$ with $\nabla\phi_i(\bq)$. In this section $\phi=R(r)\,\Yh_l(\be)$ with $R=c_l\Ph_k^{(l)}r^l$, and $\gS$ is the gradient on the unit sphere.
+
+\paragraph{The gradients.} A gradient has a radial and a tangential part. For the test function and for the trial function (divided by $w$, whose derivative is $-w\,x'$),\impl[eq:grad]{axisym.AxisymOperator.radial,layers.parts}{tests:builders}
+\begin{equation}\label{eq:grad}
+\nabla\phi=R'\,\Yh\,\be+\frac Rr\,\gS\Yh,\qquad
+\frac{\nabla\psi}{w}=\underbrace{(R'-x'R)}_{a}\Yh\,\be+\underbrace{\frac Rr}_{b}\gS\Yh=:\bF,
+\end{equation}
+where $x'=\dd x/\dd r=r/(\theta\gamma)$.
+
+\subsection{The angular integrals are one-dimensional}
+
+\paragraph{The operator.} For fixed radii, let
+\begin{equation}\label{eq:L}
+\cL[\sigma](\be)=\int_{S^2}\Phi(r_p\be,r_q\be')\,\sigma(\be')\dd\sigma(\be')
+\end{equation}
+\impl[eq:L]{layers.layer}{audit:vector_harmonics}%
+act on vector fields on the sphere. It commutes with rotations. The vector spherical harmonics of degree $\nu$~\cite{CoronaVeerapaneni2018} are
+\begin{equation}\label{eq:VWX}
+\bV_\nu=\gS Y-(\nu+1)Y\be,\qquad\bW_\nu=\gS Y+\nu Y\be,\qquad\bX_\nu=\be\times\gS Y,
+\end{equation}
+\impl[eq:VWX]{layers.Sphere}{audit:vector_harmonics}%
+for $Y$ of degree $\nu$: three copies of the same irreducible representation. They are orthogonal to each other. By Schur's lemma $\cL$ mixes only these three, by a $3\times3$ matrix that does not depend on $m$. $\bX_\nu$ has the opposite parity to $\bV_\nu,\bW_\nu$, and $\Phi(-\bp,-\bq)=\Phi(\bp,\bq)$, so it decouples. Five numbers per degree and pair of radii are left:
+\begin{equation}\label{eq:five}
+\cL[\bV_\nu]=v_V\bV_\nu+v_W\bW_\nu,\quad\cL[\bW_\nu]=w_V\bV_\nu+w_W\bW_\nu,\quad\cL[\bX_\nu]=x_X\bX_\nu .
+\end{equation}
+\impl[eq:five]{layers.layer}{audit:vector_harmonics}
+
+\paragraph{Computing them at the north pole.} It is enough to evaluate $\cL$ at one point, $\be=\be_z$. Suppose $\cL[\bF]=c_V\bV_\nu+c_W\bW_\nu$.
+\begin{itemize}\setlength\itemsep{1pt}
+\item Take $Y=P_\nu(\cos\vartheta)$. At the pole $\gS Y=0$ and $Y=1$, so the $z$ component of $\cL[\bF]$ is $t_0=-(\nu+1)c_V+\nu c_W$.
+\item Take $Y=\sin\vartheta\,P_\nu'(\cos\vartheta)\cos\varphi$. At the pole $Y=0$ and $\gS Y=P_\nu'(1)\,\be_x$, so the $x$ component, divided by $P_\nu'(1)=\nu(\nu+1)/2$, is $S_0=c_V+c_W$.
+\end{itemize}
+Solving,\impl[eq:pole]{layers.layer}{audit:vector_harmonics}
+\begin{equation}\label{eq:pole}
+c_W=\frac{t_0+(\nu+1)S_0}{2\nu+1},\qquad c_V=S_0-c_W .
+\end{equation}
+For $\bX$ take the harmonic with $\sin\varphi$: $\bX(\be_z)=-P_\nu'(1)\,\be_x$. For $\nu=0$, $\bW_0=\bX_0=0$ and $v_V=-t_0$. At a general point, with a plain product rule on the sphere, the five numbers are right to \val{vsh}.
+
+\paragraph{What is left} is $\int\dd\sigma(\be')$ at $\be=\be_z$. In the azimuth the integrand is a trigonometric polynomial of degree at most $2$, so 8 equally spaced nodes are exact. In $s=1-\be\cdot\be'\in(0,2)$ it is singular at $s=0$ when $r_p$ is close to $r_q$, and we use the tanh--sinh rule~\cite{TakahasiMori1974},\impl[eq:tanhsinh]{round.tanh_sinh}{audit:node_counts,audit:angular_nodes}
+\begin{equation}\label{eq:tanhsinh}
+s=\frac{2}{1+e^{-\pi\sinh t}},\qquad t\in[-3.2,3.2],\ 121\text{ equally spaced nodes},
+\end{equation}
+whose nodes accumulate at both ends. With $s$ as the variable, $|\bp-\bq|^2=(r_p-r_q)^2+2r_pr_qs$ has no cancellation.
+
+\paragraph{Why the Coulomb code has no $\bX$.} There $\Phi=-\nabla_p\nabla_q|\bp-\bq|$, so $\cL[\bX]=-\nabla_p\int\nabla_q|\bp-\bq|\cdot\bX\dd\sigma$. $\bX$ is tangential with zero surface divergence, so the integral is $0$. The relativistic kernel is not a double gradient of this kind, and $x_X\ne0$.
+
+\subsection{The two halves}
+
+\paragraph{$J_p$.} The field $\bF$ of~\eqref{eq:grad} is $\bF=\alpha\bV_{l_r}+\beta\bW_{l_r}$ with\impl[eq:alphabeta]{layers.parts}{tests:builders}
+\begin{equation}\label{eq:alphabeta}
+\alpha=\frac{l_r\,b-a}{2l_r+1},\qquad\beta=\frac{(l_r+1)\,b+a}{2l_r+1},
+\end{equation}
+because $\alpha+\beta=b$ and $-(l_r+1)\alpha+l_r\beta=a$. So $\cL[\bF]=c_V\bV+c_W\bW$ with $c_V=\alpha v_V+\beta w_V$ and $c_W=\alpha v_W+\beta w_W$. Its product with $\Yh_s\,\nabla\phi_i(\bp)$, integrated over $\be$, is\impl[eq:Jp]{layers.parts}{tests:builders}
+\begin{equation}\label{eq:Jp}
+R_i'\,\big(l_rc_W-(l_r+1)c_V\big)\,G_0+\frac{R_i}{r_p}\,(c_V+c_W)\,G_1,
+\end{equation}
+with $G_0=\int\Yh_i\Yh_s\Yh_r\dd\sigma$ and $G_1=\int\Yh_s\,\gS\Yh_i\cdot\gS\Yh_r\dd\sigma$.
+
+\paragraph{$J_q$.} Now $\nabla\phi_i$ is at $\bq$, inside $\cL$. Take its Cartesian components $j$ and use $\Phi=\Phi^\top$:\impl[eq:Jq]{layers.parts,layers.Sphere.fields}{tests:builders}
+\begin{equation}\label{eq:Jq}
+\iint\Yh_s(\be)\,\bF(\be')\cdot\Phi\,\nabla\phi_i(\bq)\dd\sigma\dd\sigma'=\sum_{j}\int\Yh_s(\be)\,\be_j\cdot\cL[\sigma_j](\be)\dd\sigma,
+\end{equation}
+with $\sigma_j=(\partial_j\phi_i)\,\bF$. Each $\sigma_j$ is expanded in $\bV_\nu,\bW_\nu,\bX_\nu$ by orthogonality. With the counts of the code, \code{2 L + 2} degrees are enough: the products are polynomials of bounded degree on the sphere, and a Gauss--Legendre rule integrates them exactly. Then~\eqref{eq:five} applies. The component $z$ is axisymmetric with no azimuthal part, so it has no $\bX$; the component $x$ has one, and leaving it out makes the blocks with $l_s,l_r\ge1$ wrong. The component $y$ equals the component $x$ by symmetry and is counted as a factor $2$.
+
+\subsection{The radial integrals}
+
+Each has the form $\int w\,r^2\dd r\,(\cdots)$, with the weight written as in~\eqref{eq:mu},\impl[eq:outer]{round.outer_rule,round.Energy.jacobian}{audit:radial_rule_unit,audit:default_nodes}
+\begin{equation}\label{eq:outer}
+w\,r^2\dd r=\frac1Z\,x^{1/2}e^{-x}\,\theta^{3/2}\sqrt{2+\theta x}\,(1+\theta x)\dd x .
+\end{equation}
+The \emph{outer} radius $r_p$ uses the Gauss--Laguerre rule for $x^{1/2}e^{-x}$; the other factors are smooth. The integrand of the \emph{inner} radius has a kink at $r_q=r_p$, left by the singularity after the angular integration. A single Gauss rule would converge slowly, so the integral is split there:\impl[eq:inner]{round.inner_rule,layers.pairs}{audit:radial_rule_cold,audit:radial_rule_unit,audit:radial_rule_hot}
+\begin{equation}\label{eq:inner}
+\int_0^\infty\!=\int_0^{x_p}\!+\int_{x_p}^\infty,\qquad
+\begin{aligned}&x_q=x_pu^2,\ u\in(0,1)&&\text{(Gauss--Legendre in $u$)},\\&x_q=x_p+y,\ y>0&&\text{(Gauss--Laguerre in $y$)}.\end{aligned}
+\end{equation}
+The square is there because $r\sim\sqrt{2\theta x}$ near $0$: as a function of $u$, $r_q$ is smooth.
+
+\paragraph{How many nodes.}\impl{axisym.AxisymOperator}{audit:default_nodes,audit:angular_nodes}
+The default is $2(K+1)+40$ nodes in $x_p$ and on each side of $x_q$. The factor $\sqrt{2+\theta x}$ has a branch point at $x=-2/\theta$, close to the interval when $\theta$ is large, so hot weights need more. With $6$ radial functions, the error is \val{hotdefault} at $\theta=10$ with the default, and \val{hotmany} with 180 nodes.
+
+\subsection{How we know the integrals are right}
+
+Conservation cannot tell (Proposition~\ref{prop:cons}), so there are other references. Relative errors of the whole tensor, or as stated:
+
+\medskip
+\begin{center}\small
+\begin{tabular}{@{}p{6.1cm}ll@{}}
+\toprule
+What is compared & Error & Check\\\midrule
+all angles by a direct 3D angular rule, against~\eqref{eq:five}--\eqref{eq:Jq} & bound \val{buildersbound} & \code{tests:builders}\\
+other radial nodes (Gauss--Legendre panels in $\sqrt x$), $\theta=1$ & \val{radialunit} & \code{audit:radial_rule_unit}\\
+the same, $\theta=0.01$ & \val{radialcold} & \code{audit:radial_rule_cold}\\
+121 against 161 nodes in $s$ & \val{sinh} & \code{audit:node_counts}\\
+121 against 241 nodes in $s$, block of degrees $30,31,31$ & \val{sinhhigh} & \code{audit:angular_nodes}\\
+decay rates with the Coulomb kernel, against an independent code & bound \val{coulombbound} & \code{tests:coulomb}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\medskip\noindent The first line tests the angular reduction only: both builders share the radial rule, the nodes in $s$ and the kernel. The other lines test those.
+
+\section{Time stepping}
+
+With $f=w+g$ the system is $\dot g=-Dg+Q(g,g)$. $D$ is diagonalised once, block by block. In its eigenvectors, each component obeys $\dot y=-\lambda y+N(y)$. The large $\lambda$ are stiff, so the linear part is done exactly.
+
+\paragraph{ETDRK4}~\cite{CoxMatthews2002}.\impl[eq:etd]{evolve.steps,evolve.etd_coefficients}{audit:etd_code,audit:stepping}
+With $c=-\lambda h$ and $q=h(e^{c/2}-1)/c$,
+\begin{equation}\label{eq:etd}
+\begin{gathered}
+a=e^{c/2}y+qN(y),\qquad b=e^{c/2}y+qN(a),\qquad d=e^{c/2}a+q\,(2N(b)-N(y)),\\
+y^+=e^cy+f_1N(y)+2f_2\,(N(a)+N(b))+f_3N(d),
+\end{gathered}
+\end{equation}
+\[
+\begin{gathered}f_1=h\,\frac{-4-c+e^c(4-3c+c^2)}{c^3},\qquad f_2=h\,\frac{2+c+e^c(c-2)}{c^3},\\ f_3=h\,\frac{-4-3c-c^2+e^c(4-c)}{c^3}.\end{gathered}
+\]
+The coefficients are evaluated as means over a circle around $c$~\cite{KassamTrefethen2005}, because the formulas cancel for small $c$.
+
+\begin{prop}\label{prop:etd}
+Every steady state of the ODE is a fixed point of ETDRK4, for any $h$.
+\end{prop}
+\impl{}{audit:etd_fixed_points,audit:stepping}
+\begin{proof}
+At a steady state $hN(y)=-cy$. So $a=e^{c/2}y-(e^{c/2}-1)y=y$, and in the same way $b=d=y$. Adding the numerators, $f_1+4f_2+f_3=h(e^c-1)/c$, so $y^+=e^cy-(e^c-1)y=y$.
+\end{proof}
+\noindent This matters when the end state is not $w$. The other option of the code, RK4 with an integrating factor (\code{scheme='lawson'}, still the default of \code{evolve}), does not have this property, and stalls away from a drifting end state.
+
+\paragraph{The step} is $h=\min(\tfrac12,\max(0.01,\,0.01\,t))$, with $t$ the start of the current output interval, reduced so that a whole number of steps fits.
+
+\section{One experiment: two beams relax to a drifting equilibrium}
+
+\impl{}{experiment.py}
+\paragraph{Set-up.} $f_0=0.7\,J(+u)+0.3\,J(-u)$, with $J(U)$ the J\"uttner of mass $1$ at temperature $\theta_b=0.6$ drifting along $z$ with four-velocity $U$, and $u=0.5$. The basis has $\theta=0.8$. The end state is known: it is the drifting J\"uttner with the mass, momentum and energy of $f_0$. Per unit mass a J\"uttner $J(U)$ at $\theta$ has
+\[
+\text{momentum}=h_\theta U,\qquad\text{energy}=h_\theta U_0-\theta/U_0,\qquad h_\theta=K_3(1/\theta)/K_2(1/\theta),
+\]
+which gives $U_{\rm end}=\val{Uend}$ and $\theta_{\rm end}=\val{thetaend}$. It is \emph{not} the weight: other temperature, and it drifts. So the scheme does not contain the answer, and this tests everything above for $m=0$: the basis, the tensor, conservation and the stepper.
+
+\begin{figure}[h]
+\hspace*{-0.2cm}\makebox[\textwidth][l]{\includegraphics[width=18.3cm]{figures/beams.pdf}}
+\caption{Two beams, $t\in[0,150]$. (a) $16\times14$ functions, with the exact start and end. (b) Distance to the exact end state, for five sizes. (c) Convergence. Errors are relative, in $L^2(1/w)$, and include the part of the exact functions outside the space.}\label{fig:beams}
+\end{figure}
+
+\begin{center}\small
+\setlength\tabcolsep{4pt}\begin{tabular}{@{}lccccc@{}}
+\toprule
+ & start, & end state, & end state, & negative & half\\
+functions & projected & $t=150$ & projected & mass & the step\\\midrule
+$8\times6$ & \val{f0.8} & \val{end.8} & \val{proj.8} & \val{neg.8} & \val{dt.8}\\
+$10\times8$ & \val{f0.10} & \val{end.10} & \val{proj.10} & \val{neg.10} & \val{dt.10}\\
+$12\times10$ & \val{f0.12} & \val{end.12} & \val{proj.12} & \val{neg.12} & \val{dt.12}\\
+$14\times12$ & \val{f0.14} & \val{end.14} & \val{proj.14} & \val{neg.14} & \val{dt.14}\\
+$16\times14$ & \val{f0.16} & \val{end.16} & \val{proj.16} & \val{neg.16} & \val{dt.16}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\paragraph{What it shows.}
+\begin{itemize}\setlength\itemsep{1pt}
+\item \emph{Right end state, spectral convergence.} The error at $t=150$ is almost that of the best approximation of the exact end state in the same space (third and fourth columns): the scheme adds nearly nothing to it.
+\item \emph{Conservation.} Mass, momentum and energy match the closed form to \val{momerr}, and change by \val{drift} during the run.
+\item \emph{A true steady state.} At the end $\|Q(f,f)\|$ is at most \val{Qend}.
+\item \emph{Time error.} Halving the step changes $f$ by at most \val{dtmax} at any time (last column: norm of the difference in $L^2(1/w)$).
+\item \emph{Limits.} The projected $f_0$ is much less accurate than the end state, and has a small negative part. The entropy fell from \val{Hstart} to \val{Hend}, and its largest rise between output times was \val{Hrise}, for $8\times6$.
+\end{itemize}
+
+\section{What is new, and what is not}\label{sec:new}
+
+\emph{Draft wording, not yet approved; the sources and what was read of each are in} \code{docs/literature.md}. ``Not found'' means not found by our searches, not that it does not exist.
+
+\paragraph{Known, and only used here.}
+\begin{itemize}\setlength\itemsep{1pt}
+\item The equation and the kernel~\cite{beliaev1956relativistic,strain2019entropy}. The weak form and conservation through $\Phi\bu=0$~\cite{hirvijoki2017conservative}.
+\item Petrov--Galerkin with weighted trial functions and the invariants as test functions~\cite{Gamba_2018}; for this equation with a general weight, our manuscript~\cite{gonzalez2026petrov}.
+\item \textbf{The basis.} Polynomials in the energy times irreducible tensors, orthogonal for the J\"uttner distribution, are the basis of the relativistic method of moments~\cite{denicol2012derivation,debrito2024method}. They use the measure $\dd^3p/\gamma$ and we use $\dd^3p$: same spaces, different polynomials.
+\item An identity mass matrix by orthogonality for $w$ and not $w^2$~\cite{LuShi2026}. The factorisation $Q=A\,G$~\cite{hanke2023,hiemstra2026wigner}. Lanczos, tanh--sinh, ETDRK4.
+\end{itemize}
+
+\paragraph{What others have done for this equation.} Shiroto and Sentoku~\cite{shiroto2019structure} solve it on a 3D momentum grid ($128^3$) and conserve mass, momentum and energy to rounding. Daniel, Taitano and Chac\'on~\cite{daniel2020fully} have an implicit conservative solver in two dimensions. Hirvijoki~\cite{hirvijoki2019conservative} formulates a conservative finite element method. So we are \textbf{not} the first in 3D, nor the first to conserve exactly.
+
+\paragraph{What we have not found elsewhere.}
+\begin{enumerate}\setlength\itemsep{1pt}
+\item \textbf{This basis for the nonlinear relativistic Landau operator.} The consequence is the real difference from the grid solvers: they conserve energy by modifying the kernel or by adding constraints; here the kernel is unmodified, because $\gamma$ is a test function. And the equilibrium is an exact steady state.
+\item \textbf{The reduction~\eqref{eq:five}--\eqref{eq:pole} for this kernel}, which is not a function of $\bp-\bq$. The argument is standard (Schur's lemma); the application seems to be new. The presence of $\bX$ is not a relativistic novelty: it also appears for Stokes flow~\cite{CoronaVeerapaneni2018}. It is Coulomb that lacks it.
+\item Runs with data that have no symmetry axis (Appendix~\ref{app:explore}).
+\end{enumerate}
+
+\paragraph{What could change this.} Metens and Balescu (Phys.\ Fluids B 2 (1990) 2076) use ``a new moment method'' for the linear relativistic operator. We have only read the abstract. If their basis is polynomials in the energy, point 1 must insist on the word \emph{nonlinear}, and they must be cited there.
+
+\appendix
+\section{What could be explored next}\label{app:explore}
+
+Nothing here is needed for the method. Results in \code{experiments/} are exploratory, and most were computed with the older, smaller numbers of nodes (findings F1 and F9 of \code{paper/audit.md}): they must be run again before being quoted.
+
+\begin{description}\setlength\itemsep{3pt}
+\item[General 3D data.] \emph{Have:} four blobs without a symmetry axis, up to $32^3$ functions (\code{experiments/juttner_blobs}). \emph{Question:} sharp blobs are resolved slowly; how does the cost compare with a grid at the same error?
+\item[Fast beams, bump on tail.] \emph{Have:} the criterion~\eqref{eq:rep}, and an example outside the space (\code{experiments/juttner_bump}). \emph{Question:} a larger $\theta$, a drifting weight, or two centres? Each gives up something: a drifting weight keeps the invariants in the test space but breaks the rotational structure.
+\item[Several species.] \emph{Have:} the scheme with masses and charges (\code{docs/notes/juttner_species}, \code{species.Mixture}), conservation, and the energy exchange rate of electrons and protons against Spitzer's formula (\code{tests:spitzer}). \emph{Question:} real mass ratios for long times; species in 3D.
+\item[Hot plasmas.] \emph{Have:} the error of the default nodes at $\theta=10$ (Section~\ref{sec:quad}). \emph{Question:} a radial rule adapted to the branch point $x=-2/\theta$; and scaling $r^l$, to remove the overflow at high degree.
+\item[The massless limit.] \emph{Have:} as $\theta\to\infty$ the kernel tends to $(1-\be\cdot\be')\Id+\be\be'^\top+\be'\be^\top$, bounded and dependent on directions only; checked for round data (\code{audit:massless}, \code{docs/notes/unified_limits.md}). \emph{Question:} one scheme for the Coulomb, relativistic and massless equations.
+\item[The spectral gap.] \emph{Have:} for round data at $\theta=1$ the slowest rate converges to \val{gap} as functions are added, while for Coulomb it keeps decreasing (\code{experiments/juttner_relaxation/gap.csv}). \emph{Question:} the dependence on $\theta$ and $l$, and a comparison with the known bounds.
+\item[Entropy and positivity.] \emph{Have:} neither is guaranteed; both are small effects in the runs above. \emph{Question:} is there a discrete entropy inequality for a Petrov--Galerkin scheme of this type?
+\item[Cost.] \emph{Have:} the tensor for $16\times14$ functions took \val{build} s in one thread, with three other runs beside it. \emph{Question:} time and memory against the number of functions, with the present defaults.
+\end{description}
+
+\bibliographystyle{plain}
+\bibliography{references}
+\end{document}

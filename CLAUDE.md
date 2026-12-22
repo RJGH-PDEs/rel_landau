@@ -7,8 +7,8 @@ Guidance for Claude Code (claude.ai/code) in this repository.
 Research code: a **Petrov-Galerkin spectral solver for the nonlinear relativistic Landau equation** whose weight is the Jüttner
 distribution (package `juttner/`). It is being turned into a publication and a thesis chapter, so every equation and number must be
 auditable against the code. The clean-up and audit run over several sessions; the plan is
-`~/.claude/plans/swift-launching-unicorn-of-59c41cba-9b09-45f0-8e95-d9f7e56c2242.md` (sessions 1 to 4 done 2026-12-22;
-next is session 5, `paper/`).
+`~/.claude/plans/swift-launching-unicorn-of-59c41cba-9b09-45f0-8e95-d9f7e56c2242.md` (sessions 1 to 4 done 2026-12-22,
+and the first draft of session 5, `paper/main.tex`).
 
 `legacy/` is the earlier Gaussian-weight pipeline, **frozen**: do not develop it or import from it. Its conventions and how to run it are in
 `legacy/README.md`.
@@ -26,6 +26,10 @@ next is session 5, `paper/`).
 ## Layout
 
 - `juttner/`: the solver. `tests/`: `run.py` (runner), `golden.py` (golden outputs, `golden/*.npz`), `checks.py` (structural checks).
+- `paper/main.tex`: the reading draft, for Rodrigo alone (no journal): the scheme as it is in the code. Margin notes (`\impl`) name the function and the check
+  of each equation, and measured numbers come from data files (`\val`). **After renaming or changing anything in `juttner/`, `tests/` or `paper/audit/`, run
+  `python3 paper/check.py`** (instant; `write` rewrites `numbers.tex`), and correct the text if a formula changed. Build: `cd paper && latexmk -pdf main`.
+  `paper/experiment.py`: its two-beam run (~2 min, 4 processes).
 - `paper/audit.md`: the audit of the mathematics, item by item, with its findings; `paper/audit/run.py` runs its checks (~40 s).
 - `experiments/juttner_*`: exploratory runs, each README with a status line. They run from any folder.
 - `docs/notes/juttner_note/note.tex`: the method note (method only, no numerics; `note_long.tex` has the longer proofs).

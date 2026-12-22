@@ -24,5 +24,16 @@ __pycache__/
 /docs/notes/**/*.fdb_latexmk
 /docs/notes/**/*.pdf
 
+# latex build files (paper)
+/paper/main.aux
+/paper/main.bbl
+/paper/main.blg
+/paper/main.log
+/paper/main.out
+/paper/main.toc
+/paper/main.fls
+/paper/main.fdb_latexmk
+/paper/main.pdf
+
 # downloaded papers (copyright): local only
 /papers/
