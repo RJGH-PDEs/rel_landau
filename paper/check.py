@@ -23,7 +23,7 @@ AUDIT = {  # key: (check, start of the description, in audit/results.csv)
     'kernel': ('kernel_code', 'relativistic kernel against 60'), 'rotation': ('rotations', 'Q(R f) = R Q(f)'), 'vsh': ('vector_harmonics', 'L[V], L[W], L[X]'),
     'hotdefault': ('default_nodes', 'F1: theta = 10, K+1 = 6: n_x = 2 n + 40'), 'hotmany': ('radial_rule_hot', 'theta = 10, (K+1'),
     'radialunit': ('radial_rule_unit', 'theta = 1, (K+1'), 'radialcold': ('radial_rule_cold', 'theta = 0.01, (K+1'),
-    'sinhhigh': ('angular_nodes', 'F9: L = 32: 121 nodes')}
+    'sinhhigh': ('angular_nodes', 'F9: L = 32: 121 nodes'), 'closed1': ('closed_forms', 'l = 1'), 'closed2': ('closed_forms', 'l = 2'), 'closed0': ('closed_forms', 'l = 0')}
 WORST = {'mass': ('basis_properties', 'mass matrix'), 'recurrence': ('recurrence_', 'a_k, b_k against 110'), 'asymmetry': ('linearised', 'asymmetry of D'),
          'sinh': ('node_counts', '121 (default)')}                       # the largest over several rows
 

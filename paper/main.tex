@@ -253,7 +253,7 @@ and $\Phi\bu=0$.
 \noindent The same computation with $\nabla\log J=-(U_0\bp/\gamma-\bU)/\theta_b$ shows that every drifting J\"uttner is an equilibrium of the equation. In the scheme, only $w$ is one exactly; the others are approximated.
 
 \begin{prop}[Linearisation]\label{prop:lin}
-Write $f=w+g$. Then $\dot g=-Dg+Q(g,g)$ with\impl[eq:D]{axisym.AxisymOperator.linearized,evolve.linear_matrices}{audit:linearised}
+Write $f=w+g$. Then $\dot g=-Dg+Q(g,g)$ with\impl[eq:D]{axisym.AxisymOperator.linearized,evolve.linear_matrices}{audit:linearised,audit:closed_forms}
 \begin{equation}\label{eq:D}
 D_{ij}=\frac12\iint w(\bp)w(\bq)\big(\nabla\phi_i(\bp)-\nabla\phi_i(\bq)\big)\cdot\Phi\,\big(\nabla\phi_j(\bp)-\nabla\phi_j(\bq)\big)\dd\bp\dd\bq .
 \end{equation}
@@ -388,11 +388,14 @@ the same, $\theta=0.01$ & \val{radialcold} & \code{audit:radial_rule_cold}\\
 121 against 161 nodes in $s$ & \val{sinh} & \code{audit:node_counts}\\
 121 against 241 nodes in $s$, block of degrees $30,31,31$ & \val{sinhhigh} & \code{audit:angular_nodes}\\
 decay rates with the Coulomb kernel, against an independent code & bound \val{coulombbound} & \code{tests:coulomb}\\
+an entry of $D$ with $l=1$, against the closed form of~\cite{metens1990relativistic}, $0.05\le\theta\le10$ & \val{closed1} & \code{audit:closed_forms}\\
+the same, $l=2$ & \val{closed2} & \code{audit:closed_forms}\\
+the same, $l=0$ & \val{closed0} & \code{audit:closed_forms}\\
 \bottomrule
 \end{tabular}
 \end{center}
 
-\medskip\noindent The first line tests the angular reduction only: both builders share the radial rule, the nodes in $s$ and the kernel. The other lines test those.
+\medskip\noindent The first line tests the angular reduction only: both builders share the radial rule, the nodes in $s$ and the kernel. The other lines test those. The last three share nothing with the code: they test the relativistic kernel, its constant and the time unit, with no fitted factor, but only for the linearised operator and low degrees.
 
 \section{Time stepping}
 

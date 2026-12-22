@@ -58,7 +58,7 @@ differ. Their "equations of motion for the moments" are the same pairing as our 
 **Metens and Balescu in detail.** They expand f = f0 (1 + χ), f0 a Jüttner, in H = S_q^(n)(ξ) × (irreducible tensor of rank q in the momentum), with ξ the energy over T and S_q^(n) a polynomial of
 degree n ("relativistic Sonine polynomial"), orthonormal for f0 d³p/p⁰ by Gram-Schmidt: the measure of Denicol, so the same spaces as ours. The operator is Beliaev-Budker, complete for electron-electron
 collisions; electron-ion collisions use the Landau kernel with heavy ions. Linear transport only, 14 moments (at most 3 scalar, 2 vector, 1 tensor function). The electron-electron matrix elements are
-in closed form with Bessel functions, eqs. (95), (96), (98): a possible independent check of our linearised operator at l = 0, 1, 2 (not done).
+in closed form with Bessel functions, eqs. (95), (96), (98): our linearised operator reproduces them (`paper/audit.md`, item 6, `closed_forms`).
 
 ## Solvers for the nonlinear relativistic Landau equation
 

@@ -110,10 +110,22 @@ generalised Gauss-Laguerre nodes. The reference has neither: moments to 110 digi
 - **Linearisation.** D = −(Q(w,·) + Q(·,w)) = −2Q[:, w, :] has entries ½∬ w w (∇φ_i(p) − ∇φ_i(q))·Φ(∇φ_j(p) − ∇φ_j(q)): symmetric, nonnegative. Its
   kernel is exactly span{1, p, γ}: proof in `note_long.tex`, Prop. (c), read and correct (take q = 0; then independent p and q force λ constant).
   The computed D is not symmetric by construction, so its asymmetry is a true measure of the quadrature.
+- **Against closed forms from the literature** (added after session 5). Metens and Balescu, Phys. Fluids B 2 (1990) 2076, give three electron-electron matrix elements with Bessel functions:
+  (95) for l = 1, (98) for l = 2, (96) for l = 0. With z = 1/θ, their product (82) is ∫ g h w d³p/γ, their operator is C_L = p⁰K/c, and K = 2π r_e² c n lnΛ Q (our time unit), so
+  each formula becomes a value of E[h] = ⟨h, D h⟩, where E does not see the invariants:
+  - (95): E[p_z(γ − K₃/K₂)] = 8/(3 z⁶ K₂²) [(16z² + z⁴/2) K₀(2z) + (24z + 9z³/2) K₁(2z)];
+  - (98): E[(3p_z² − p²)/√6] = 16/(5 z⁶ K₂²) [(z⁵/2 + 121z³/6 + 40z) K₁(2z) + (9z⁴/2 + 112z²/3) K₀(2z)];
+  - (96): E[γ²] = 8N²/(z⁶ K₂²) [(12 + z²/2) K₁(2z) + 4z K₀(2z)] (4/3 − c)/((5 − 3c) ĥ − 3c), with ĥ = zK₃/K₂, c the ratio of the heat capacities, c/(c−1) = z² + 5ĥ − ĥ², and N² the squared
+    norm in (82) of the part of z²γ² orthogonal to 1 and γ.
+
+  K_n without argument is K_n(z). No constant is fitted, so the kernel, its prefactor and the time unit are tested together with the radial and angular rules, by a source that shares nothing with the code.
+  It covers the linearised operator at l ≤ 2 and low k only. The 1e-11 at l = 0 is at θ = 0.05 and mostly rounding in evaluating (96), which cancels when cold: with (96) in 50 digits it is 2e-12
+  there, 1e-13 at θ = 0.1 and 3e-14 at θ = 1 (one run, not saved).
 
 | Code | Check | Status | Sign-off |
 |---|---|---|---|
 | `axisym.__init__`, `linearized`; `layers.assemble` | `linearised` (rows 6e-16, Q(w,w) 2e-14, asymmetry 4e-14, zero rates 2, 1, 0, 0, 0, 0 for l = 0 to 5) | derived; numerical | |
+| `linearized`; `round.kernel_scalars`; `units.time_unit` | `closed_forms` (2e-14, 6e-14 for l = 1, 2; 1e-11 for l = 0) | numerical, against a citation | |
 
 ## 7. Rotations
 

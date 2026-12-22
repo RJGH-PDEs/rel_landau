@@ -7,7 +7,7 @@ from pathlib import Path
 
 import numpy as np
 from numpy.polynomial.legendre import leggauss
-from scipy.special import kve, lpmv
+from scipy.special import kve, lpmv  # kve(n, z) = exp(z) K_n(z)
 
 sys.path[:0] = [str(Path(__file__).resolve().parents[2]), str(Path(__file__).resolve().parent)]
 import juttner.layers as layers  # noqa: E402
@@ -200,6 +200,26 @@ def linearised():
     return out
 
 
+def closed_forms():
+    """<h, D h> against Metens and Balescu, Phys. Fluids B 2 (1990) 2076, eqs. (95), (98), (96): closed forms for the electron-electron operator, for
+    h = p_z (gamma - K3/K2), (3 p_z^2 - p^2) / sqrt(6) and gamma^2, z = 1 / theta. Units and factors: paper/audit.md, item 6. Nothing is fitted."""
+    rows = {1: [], 2: [], 0: []}; mu, wmu = leggauss(12)
+    for th, n_x in ((.05, None), (.1, None), (.5, None), (1., None), (2., None), (10., 140)):
+        z = 1 / th; X = AxisymOperator(4, 3, th, n_x=n_x); G = X.grid; r = X.energy.r(G.x); g = np.sqrt(1 + r * r); K = lambda n: kve(n, z); k = lambda n: kve(n, 2 * z) / K(2)**2
+        x, wx = roots_genlaguerre(600, .5); m = wx * X.energy.jacobian(x); m /= m.sum(); phi = X.basis(X.radial(r), mu)[0].reshape(len(r), len(mu), 4, 3)
+
+        def ours(l, h):
+            c = np.einsum('r,a,ra,rak->k', m, wmu / 2, h, phi[..., l]); return c @ X.linearized(l) @ c
+        ratio, h = K(3) / K(2), z * K(3) / K(2); q = z * z + 5 * h - h * h; cp = q / (q - 1)       # h / T; cp: their gamma, the ratio of the heat capacities
+        rows[1].append(ours(1, (r * (g - ratio))[:, None] * mu) / (8 / (3 * z**6) * ((16 * z**2 + z**4 / 2) * k(0) + (24 * z + 4.5 * z**3) * k(1))) - 1)
+        rows[2].append(ours(2, (r * r)[:, None] * (3 * mu * mu - 1) / 6**.5)
+                       / (16 / (5 * z**6) * ((z**5 / 2 + 121 / 6 * z**3 + 40 * z) * k(1) + (4.5 * z**4 + 112 / 3 * z**2) * k(0))) - 1)
+        w, xi = m / g, z * g; P = np.stack([xi**0, xi], 1); rest = xi**2 - P @ np.linalg.solve(P.T @ (w[:, None] * P), P.T @ (w * xi**2)); norm = w @ rest**2
+        rows[0].append(ours(0, (g * g)[:, None] * mu**0) / (8 * norm / z**6 * ((12 + z * z / 2) * k(1) + 4 * z * k(0)) * (4 / 3 - cp) / ((5 - 3 * cp) * h - 3 * cp)) - 1)
+    return [(f'l = {l}: <h, D h> against Metens-Balescu ({eq}), relative, theta = 0.05 to 10', float(abs(np.array(rows[l])).max()), b)
+            for l, eq, b in ((1, 95, 1e-11), (2, 98, 1e-11), (0, 96, 1e-9))]
+
+
 def stepping():
     """The order of ETDRK4 and the fixed points: a drifting Juttner, whose end state is not w."""
     X = AxisymOperator(8, 6, .8); U, tb = .3, .7; U0 = np.sqrt(1 + U * U)
@@ -211,4 +231,4 @@ def stepping():
     m0, m1 = (np.array(X.moments(v)) for v in (b, f)); return out + [('mass, momentum, energy at t = 400 against t = 0', float(abs(m1 - m0).max()), 1e-12)]
 
 
-CHECKS = {f.__name__: f for f in (radial_rule_cold, radial_rule_unit, radial_rule_hot, radial_rule_species, default_nodes, node_counts, angular_nodes, entropy_code, vector_harmonics, massless, rotations, linearised, stepping)}
+CHECKS = {f.__name__: f for f in (radial_rule_cold, radial_rule_unit, radial_rule_hot, radial_rule_species, default_nodes, node_counts, angular_nodes, entropy_code, vector_harmonics, massless, rotations, linearised, closed_forms, stepping)}
