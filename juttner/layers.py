@@ -83,7 +83,7 @@ class Sphere:
         return out
 
 
-def layer(rp, rq, N, n_c=81, M=8):
+def layer(rp, rq, N, n_c=121, M=8):
     """vV, vW, wV, wW, xX [nu, pair] for the relativistic kernel at the radial pairs (rp, rq) (1D arrays of the same length), nu < N."""
     s, ws = tanh_sinh(n_c); z, sn = 1 - s, np.sqrt(s * (2 - s))
     b = 2 * np.pi * np.arange(M) / M; cb, sb = np.cos(b), np.sin(b); wang = ws[:, None] * np.full(M, 2 * np.pi / M)   # [c, b]
@@ -147,7 +147,7 @@ def pairs(Xo, Xi, n_x):
     return np.repeat(ro, 2 * n_x), ri, np.repeat(wo, 2 * n_x) * wi
 
 
-def parts(Xp, Xq, n_x=None, n_c=81, M=8):
+def parts(Xp, Xq, n_x=None, n_c=121, M=8):
     """raw(l_i, l_s, l_r) -> (Jp, Jq) [k_i, k_s, k_r], the two halves of the weak form with psi_s of the basis Xp at p and
     grad psi_r of the basis Xq at q:
         Jp = int int psi_s(p) grad psi_r(q) . Phi(p, q) grad phi_i(p),   phi_i of Xp,
@@ -199,7 +199,7 @@ def parts(Xp, Xq, n_x=None, n_c=81, M=8):
     return raw
 
 
-def assemble(X, n_x=None, n_c=81, M=8, blocks=False):
+def assemble(X, n_x=None, n_c=121, M=8, blocks=False):
     """The tensor T[i, s, r] of juttner/axisym.py, by vector spherical harmonics. X: an AxisymOperator (its basis).
     blocks = False: dense, flat index k L + l, as computed (not yet symmetric in (s, r)). blocks = True: only what juttner/full.py
     stores, {(l_i, l_s, l_r): [k_i, k_s, k_r]} for the allowed triples with l_s >= l_r, symmetric in (s, r), invariant rows set to 0,

@@ -37,13 +37,14 @@ def legendre(L, mu):
 
 
 class AxisymOperator:
-    """Q for axisymmetric data, the interface of juttner/round.py's RoundOperator: coefficients f[..., k, l], k < n, l < L.
-    n_x: radial nodes (p, and each side of q), default 2 n + 40 (paper/audit.md, F1); n_t: nodes in mu_p; n_c: in s; n_b: in beta. assemble = False builds the basis only.
+    """Q for axisymmetric data, the interface of juttner/round.py's RoundOperator: coefficients f[..., k, l], k < n, l < L
+    (n and L count functions: K + 1 and L + 1 of the note, whose degrees are k <= K, l <= L).
+    n_x: radial nodes (p, and each side of q), default 2 n + 40 (paper/audit.md, F1); n_t: nodes in mu_p; n_c: in s, enough for L <= 32 (81 was not: paper/audit.md, F9); n_b: in beta. assemble = False builds the basis only.
     builder: 'layers' (default) computes the angular integrals with vector spherical harmonics (juttner/layers.py: 1D integrals in s,
     fast, one process; dense = False keeps only the blocks that juttner/full.py stores, X.blocks, and no dense X.T); 'quadrature' integrates over all the angles (_assemble below: the independent check, parallel over
     `workers` processes, default all cores within half the memory). n_t, n_b and workers are for 'quadrature' only."""
 
-    def __init__(self, n, L, theta=1., n_x=None, n_t=None, n_c=81, n_b=None, n_mu=600, workers=None, verbose=False, assemble=True,
+    def __init__(self, n, L, theta=1., n_x=None, n_t=None, n_c=121, n_b=None, n_mu=600, workers=None, verbose=False, assemble=True,
                  builder='layers', dense=True):
         self.n, self.L, self.theta, self.degrees = n, L, theta, np.arange(L)
         self.energy = e = Energy('relativistic', theta)

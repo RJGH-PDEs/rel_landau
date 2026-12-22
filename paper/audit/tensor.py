@@ -7,13 +7,14 @@ from pathlib import Path
 
 import numpy as np
 from numpy.polynomial.legendre import leggauss
-from scipy.special import lpmv
+from scipy.special import kve, lpmv
 
 sys.path[:0] = [str(Path(__file__).resolve().parents[2]), str(Path(__file__).resolve().parent)]
 import juttner.layers as layers  # noqa: E402
 from basis import panel_edges, panels  # noqa: E402
 from juttner.axisym import AxisymOperator  # noqa: E402
-from juttner.evolve import evolve  # noqa: E402
+from juttner.diagnostics import entropy  # noqa: E402
+from juttner.evolve import evolve, perturbation  # noqa: E402
 from juttner.full import FullOperator, harmonic_constant, harmonics, sparse_gaunt  # noqa: E402
 from juttner.round import RoundOperator, orthonormal, roots_genlaguerre, values  # noqa: E402
 from juttner.species import halves  # noqa: E402
@@ -72,7 +73,7 @@ def radial_rule_species():
     for ta, tb in ((.3, .9), (.9, .3)):                                              # the heavier species at p, then at q
         A, B = (AxisymOperator(5, 3, t, assemble=False) for t in (ta, tb)); d = halves(A, B, n_c=161); r = with_panels(lambda: halves(A, B, n_c=161), 20)
         out.append((f'theta_a, theta_b = {ta}, {tb}: P^ab and R^ba, default n_x against panels', max(rel(x, y) for x, y in zip(d, r)), 1e-13))
-        out.append((f'theta_a, theta_b = {ta}, {tb}: n_c = 81 against 161', max(rel(x, y) for x, y in zip(halves(A, B), d)), 1e-11))
+        out.append((f'theta_a, theta_b = {ta}, {tb}: n_c = 121 (default) against 161', max(rel(x, y) for x, y in zip(halves(A, B), d)), 1e-13))
     return out
 
 
@@ -94,8 +95,28 @@ def node_counts():
     out = []
     for th, n, L in ((.8, 12, 5), (.3, 16, 4)):
         X = AxisymOperator(n, L, th, assemble=False); T = layers.assemble(X)
-        out += [(f'theta = {th:g}: n_c = 81 against 161 (tanh-sinh)', rel(T, layers.assemble(X, n_c=161)), 1e-12), (f'theta = {th:g}: 8 against 16 azimuths', rel(T, layers.assemble(X, M=16)), 1e-13)]
+        out += [(f'theta = {th:g}: n_c = 121 (default) against 161 (tanh-sinh)', rel(T, layers.assemble(X, n_c=161)), 1e-13), (f'theta = {th:g}: 8 against 16 azimuths', rel(T, layers.assemble(X, M=16)), 1e-13)]
     return out
+
+
+def angular_nodes():
+    """Finding F9: the nodes in s for high degrees, on the block of the highest degrees of an operator with L of them."""
+    out = []
+    for L, old in ((16, 1e-10), (24, 1e-8), (32, 1e-3)):
+        X = AxisymOperator(8, L, .685, assemble=False); t = (2 * ((L - 1) // 2), L - 1, L - 1); J = {c: np.subtract(*layers.parts(X, X, None, c)(*t)) for c in (81, 121, 241)}
+        out += [(f'F9: L = {L}, block {t}: 81 nodes (the old default)', rel(J[81], J[241]), old), (f'F9: L = {L}: 121 nodes (default)', rel(J[121], J[241]), 1e-10)]
+    return out
+
+
+def entropy_code():
+    """H[f | w] of a Juttner (temperature tb, four-velocity U, mass 1) against the closed form, with f projected on the basis."""
+    def error(n, L, tb, U, th=.8):
+        X = AxisymOperator(n, L, th, assemble=False); U0 = np.sqrt(1 + U * U); k = lambda j: kve(j, 1 / tb) / kve(2, 1 / tb); Zb = np.log(4 * np.pi * tb * kve(2, 1 / tb) * U0)
+        exact = -(k(1) + 3 * tb - 1) / tb - Zb + (k(3) * U0 - tb / U0 - 1) / th + np.log(X.Z)       # rest-frame and lab energies per particle
+        f = X.project(lambda r, mu: -(U0 * np.sqrt(1 + r * r) - U * r * mu - 1) / tb + (np.sqrt(1 + r * r) - 1) / th - Zb + np.log(X.Z))
+        return float(abs(entropy(X.grid, perturbation(f))[0] / exact - 1))
+    a, b = error(12, 7, .7, .3), error(24, 14, .7, .3)
+    return [('entropy: another temperature, at rest', error(24, 2, .6, 0.), 1e-12), ('entropy: drifting, (24, 14) functions', b, 1e-6), ('and it converges: error (24, 14) / (12, 7)', b / a, .1)]
 
 
 def Phi(p, q, kind='relativistic'):
@@ -189,4 +210,4 @@ def stepping():
     m0, m1 = (np.array(X.moments(v)) for v in (b, f)); return out + [('mass, momentum, energy at t = 400 against t = 0', float(abs(m1 - m0).max()), 1e-12)]
 
 
-CHECKS = {f.__name__: f for f in (radial_rule_cold, radial_rule_unit, radial_rule_hot, radial_rule_species, default_nodes, node_counts, vector_harmonics, massless, rotations, linearised, stepping)}
+CHECKS = {f.__name__: f for f in (radial_rule_cold, radial_rule_unit, radial_rule_hot, radial_rule_species, default_nodes, node_counts, angular_nodes, entropy_code, vector_harmonics, massless, rotations, linearised, stepping)}

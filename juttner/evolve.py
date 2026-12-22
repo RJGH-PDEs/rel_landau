@@ -30,11 +30,12 @@ def etd_coefficients(c, M=32):
 
 
 def evolve(X, b0, times, refine=1, linear=False, scheme='lawson'):
-    """g at each of `times` (times[0] = 0), from the coefficients b0 of f0. Steps: 0.01 at first, then 1% of t, at most 0.5; divided by `refine`.
+    """g at each of `times` (times[0] = 0), from the coefficients b0 of f0. The step is chosen once for each interval between
+    output times, from the time t at its start: 1% of t, at least 0.01 and at most 0.5, divided by `refine`.
     linear = True leaves out Q(g, g).
     scheme 'lawson': RK4 on the integrating factor (the Coulomb code's). Its fixed points are not those of the ODE: harmless when the
     equilibrium is g = 0 (round data, w the end state), but an error of order (lambda h)^k otherwise. scheme 'etd': ETDRK4 (Cox and Matthews 2002),
-    the same exact linear part, and fixed points exactly those of the ODE (use it when the end state is not w, e.g. a drifting Juttner)."""
+    the same exact linear part; every steady state of the ODE is a fixed point, for any step (use it when the end state is not w, e.g. a drifting Juttner)."""
     lam, V = np.linalg.eigh(linear_matrices(X)); lam = lam.T
     to, back = lambda g: np.einsum('ckj,...kc->...jc', V, g), lambda y: np.einsum('ckj,...jc->...kc', V, y)
     quad = (lambda y: 0 * y) if linear else (lambda y: to(X(back(y))))

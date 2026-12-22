@@ -77,7 +77,7 @@ def end_temperature(mu, n, T0, U=None):
     return brentq(lambda T: np.sum(mu * n * np.array([mean_gamma(T / m) for m in mu])) - E, 1e-14 * mu.max(), 1e3, xtol=1e-15, rtol=1e-15)
 
 
-def halves(Xp, Xq, n_x=None, n_c=81):
+def halves(Xp, Xq, n_x=None, n_c=121):
     """Dense (Jp, Jq) [i, s, r] (flat k L + l) of layers.parts: Jp = P^{ab}, Jq = R^{ba} for a = Xp, b = Xq."""
     n, L = Xp.n, Xp.L; raw = parts(Xp, Xq, n_x, n_c)
     Jp, Jq = np.zeros((2, n, L, n, L, n, L))
@@ -92,7 +92,7 @@ class Mixture:
     every species); U: their four-velocities along z, if drifting (total momentum 0). exact = True sets the invariant rows so that the conservation of Proposition 1 holds to rounding (the residual
     before, relative, is self.residual)."""
 
-    def __init__(self, mu, Z, n_dens, nk, L, T=None, T0=None, U=None, n_x=None, n_c=81, assemble=True, exact=True):
+    def __init__(self, mu, Z, n_dens, nk, L, T=None, T0=None, U=None, n_x=None, n_c=121, assemble=True, exact=True):
         self.mu, self.Z, self.n_dens = (np.asarray(v, float) for v in (mu, Z, n_dens))
         self.S, self.n, self.L = len(self.mu), nk, L
         self.T = T if T is not None else end_temperature(self.mu, self.n_dens, T0, U)
@@ -204,7 +204,7 @@ class Mixture:
         return np.array(out)
 
 
-def brute(Xp, Xq, n_x=None, n_t=None, n_c=81, n_b=None):
+def brute(Xp, Xq, n_x=None, n_t=None, n_c=121, n_b=None):
     """(Jp, Jq) as halves(), by a quadrature in all the angles (AxisymOperator._node, with the basis Xp at p and Xq at q): the
     independent check of the cross tensors. p outside, q split at the kink (theta_q x_q = theta_p x_p); one process, small sizes."""
     n, L = Xp.n, Xp.L; N = n * L

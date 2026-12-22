@@ -1,10 +1,10 @@
 # Audit of the mathematics
 
-Session 2 of the clean-up, 2026-12-22, on the code at `dac1160`, plus one change: the default number of radial nodes (F1). One item per claim: statement, derivation
+Session 2 of the clean-up, 2026-12-22, on the code at `dac1160`, plus two changes: the default numbers of radial (F1) and angular (F9) nodes. One item per claim: statement, derivation
 or citation, where it is in the code, the check, the status. The equations are those of `docs/notes/juttner_note/note.tex` ("the note"),
 `note_long.tex` and `docs/notes/juttner_species/species.tex`.
 
-    python3 paper/audit/run.py               the checks named below (~20 s, 4 processes)
+    python3 paper/audit/run.py               the checks named below (~40 s, 4 processes)
     python3 paper/audit/radial_nodes.py      finding F1 at the sizes of the runs (~45 s) -> audit/radial_nodes.csv
 
 Every measured value is in `audit/results.csv` (`run.py --save` rewrites it). "(tests)" marks a check of `tests/checks.py`.
@@ -18,14 +18,15 @@ No error of sign, constant or formula was found in the scheme, the kernel, the b
 
 | | Finding | Consequence | Proposed action | Decision |
 |---|---|---|---|---|
-| **F1** | **The default number of radial nodes, n_x = n + 36, was too small for many radial functions and for hot weights.** Largest error of T: 1e-13 at K+1 = 6, 5e-10 at 14, 2e-8 at 18, 1e-6 to 2e-4 at 24 and 32 (θ ≤ 1). At K+1 = 6 and θ = 10: 1e-7. No earlier check could see it: the conservation rows cancel at every node, and `layers` and `quadrature` share the radial nodes. | For θ ≤ 1 the error sits in the high-k entries: for k < n/2 it is ≤ 1e-10, and for the beams at (14, 12) and (18, 10) Q(f₀, f₀) is right to 2e-13 and 6e-12. At θ = 10 even the small tensor (6 functions) is affected. | **Done:** default 2n + 40, as `RoundOperator` has: ≤ 2e-10 for θ ≤ 1. It costs (2n+40)²/(n+36)² ≈ 2.2 times the radial work at n = 24. The golden outputs moved by at most 6e-12. The saved results in `experiments/` were made with n + 36. **Open:** θ ≫ 1 (2e-8 at θ = 10, K+1 = 6): more nodes, or a rule adapted to the branch point x = -2/θ. | 2n + 40: Rodrigo, 2026-12-22 |
+| **F1** | **The default number of radial nodes, n_x = n + 36, was too small for many radial functions and for hot weights.** Largest error of T: 1e-13 at K+1 = 6, 5e-10 at 14, 2e-8 at 18, 1e-6 to 2e-4 at 24 and 32 (θ ≤ 1). At K+1 = 6 and θ = 10: 1e-7. No earlier check could see it: the conservation rows cancel at every node, and `layers` and `quadrature` share the radial nodes. | For θ ≤ 1 the error sits in the high-k entries: for k < n/2 it is ≤ 1e-10, and for the beams at (14, 12) and (18, 10) Q(f₀, f₀) is right to 2e-13 and 6e-12. At θ = 10 even the small tensor (6 functions) is affected. | **Done:** default 2n + 40, as `RoundOperator` has: ≤ 2e-11 for θ ≤ 1. It costs (2n+40)²/(n+36)² ≈ 2.2 times the radial work at n = 24. The golden outputs moved by at most 6e-12. The saved results in `experiments/` were made with n + 36. **Open:** θ ≫ 1 (2e-8 at θ = 10, K+1 = 6): more nodes, or a rule adapted to the branch point x = -2/θ. | 2n + 40: Rodrigo, 2026-12-22 |
 | **F2** | The overflow of r^(2l) is not "near L ≈ 48": it depends on θ. The largest L that works is 65 at θ = 0.1, 46 at θ = 1, 36 at θ = 10. | Hot weights stop earlier. | State the formula of item 5; later, scale r^l by its size at the peak of the measure. | |
-| **F3** | The note counts degrees 0 ≤ l ≤ L; the code has l < L (`L` = the note's L + 1), while `n` = K + 1. | Sizes quoted as (K+1, L) are easy to misread. | One convention in the paper. | |
+| **F3** | The note counts degrees 0 ≤ l ≤ L; the code has l < L (`L` = the note's L + 1), while `n` = K + 1. | Sizes quoted as (K+1, L) are easy to misread. | **Done:** stated in the docstring of `AxisymOperator`. The paper keeps the note's convention. | |
 | **F4** | Note, "The radial polynomials": in the limits "the earlier bases are recovered". The *spaces* are. The earlier write-up has e^(-r²/2) L(r²) and e^(-r/2) L(r) (`main.tex`, lines 533 and 590), with polynomials orthogonal for W²; ours tend to e^(-r²/2) L(r²/2) and, with θ = 2, e^(-r/2) L(r/2), with polynomials orthogonal for W. | Same span for each K, different functions, different mass matrix (ours is 1). | **Done** in `note.tex`: "the earlier trial and test spaces are recovered", and why the polynomials differ. An identity mass matrix by this choice is not new (Lu and Shi, arXiv:2507.14243, see `rel_boltz/docs/prior_work.md`): cite in session 4. | Rodrigo, 2026-12-22 |
-| **F5** | `evolve.py` says the fixed points of ETDRK4 are "exactly those of the ODE". Proved here: every steady state of the ODE is a fixed point. The converse is not claimed for any step. | Wording. | "keeps every steady state of the ODE". | |
-| **F6** | `evolve.py`: the step is chosen once per output interval, from the time at its *start*, not continuously as 1% of t. | A long first interval is run with h = 0.01 throughout: safe, slower. | Say so in the docstring. | |
+| **F5** | `evolve.py` said the fixed points of ETDRK4 are "exactly those of the ODE". Proved here: every steady state of the ODE is a fixed point. The converse is not claimed for any step. | Wording. | **Done:** docstring corrected. | |
+| **F6** | `evolve.py`: the step is chosen once per output interval, from the time at its *start*, not continuously as 1% of t. | A long first interval is run with h = 0.01 throughout: safe, slower. | **Done:** docstring corrected. | |
 | **F7** | The code's kernel loses a factor γ² of relative accuracy near p ∥ q, p ≈ q: its longitudinal part is O(\|p-q\|²/γ²) and is a difference of terms O(\|p-q\|²). | 3e-13 at \|p\| = 30: irrelevant for θ ≲ 1. | Known limitation. For very hot plasmas use the form of eigenvalues in item 1. | |
-| **F8** | `n_c = 81` gives 2e-14 for one species, but 1e-12 for two species at θ = 0.3, 0.9. | Harmless; the check "layers against all the angles" does not see it (same s nodes). | Quote 1e-12, not 6e-15, for the cross tensors. | |
+| **F8** | With 81 angular nodes the cross tensors of two species (θ = 0.3, 0.9) were right to 1e-12 only, and "layers against all the angles" did not see it (same s nodes). | Harmless. | **Done** with F9: now 4e-15. | |
+| **F9** | **81 angular nodes (`n_c`) are too few for many degrees.** Largest error, in the block of the highest degrees: 2e-11 at L = 16, 2e-10 at 24, **9e-5 at 32**. Same blind spot as F1: both builders use these nodes. | Only the blocks of the highest degrees: the 3D runs at 32³ used them, with small coefficients there. Those runs were not repeated. | **Done:** default 121: 1e-12 at L = 32 (θ = 0.685). The cost is negligible (`layers`). Golden `mixture` moved by at most 1.7e-12. Beyond L = 32: check again. | |
 
 ## 1. Equation and kernel
 
@@ -145,12 +146,12 @@ representation (V, W, X), so by Schur's lemma L acts on them by a 3×3 matrix th
 - **Radial.** Outer: Gauss-Laguerre, α = 1/2. Inner: split at the kink |p| = |q|; x_q = x_p u² below, where r is smooth in u; Gauss-Laguerre in x_q − x_p above.
 - **Independent check.** Another rule for both radii (Gauss-Legendre panels in √x, split at the kink) and no Laguerre nodes: agreement to 1e-13 at K+1 = 6 for θ = 0.01,
   0.3, 1 with the default nodes, and at θ = 10 with 180 nodes. **The old default n + 36 was not enough for larger K, and 2n + 40 is still not for θ ≫ 1: F1**, table in `audit/radial_nodes.csv`.
-- **Angle s = 1 − e_p·e_q.** tanh-sinh for the 1/|p−q| singularity: 81 nodes give 2e-14 (one species; F8 for two).
+- **Angle s = 1 − e_p·e_q.** tanh-sinh for the 1/|p−q| singularity: 121 nodes give 1e-14 at low degrees and 1e-12 at L = 32 (81 did not: F9).
 - **Azimuths.** Trapezoid rule, exact by trigonometric degree: at most 2 in `layer` and `Sphere`, which use 8 nodes.
 
 | Code | Check | Status | Sign-off |
 |---|---|---|---|
-| `layers.pairs`, `round.tanh_sinh` | `radial_rule_cold`, `radial_rule_unit`, `radial_rule_hot`; `node_counts` | numerical | |
+| `layers.pairs`, `round.tanh_sinh` | `radial_rule_cold`, `radial_rule_unit`, `radial_rule_hot`; `node_counts`; `angular_nodes` | numerical | |
 | the default n_x | `default_nodes`; `audit/radial_nodes.py` | numerical for θ ≤ 1; **open** for θ ≫ 1 (F1) | |
 
 ## 10. Time stepping
@@ -198,4 +199,5 @@ This is a Landau operator, not the Boltzmann operator of `rel_boltz` (constant c
 
 - The numbers of the experiments (session 5) and the literature (session 4).
 - The 3D assembly at 24³ to 32³ was not rebuilt: F1 was measured on single blocks at those sizes, not on the blob runs.
-- `diagnostics.entropy` and the plotting were only read.
+- The plotting was only read. `diagnostics.entropy` is checked against the closed form for a Jüttner (`entropy_code`): 1e-14 at rest, 1e-7 drifting with (24, 14) functions, converging.
+- The saved results of `experiments/` predate F1 and F9 and were not recomputed; the paper regenerates what it uses (session 5).
