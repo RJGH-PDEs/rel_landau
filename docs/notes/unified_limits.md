@@ -21,6 +21,10 @@ The weight is always e^(-energy) and the radial polynomials are always polynomia
 | mass matrix | 1 | 1 | 1 |
 | conserved exactly | 1, v, v²/2 | 1, p, γ | 1, v, \|v\| |
 
+**The contribution, as Rodrigo sees it (2026-12-22):** the solver, not the limits of the spaces (those are known, see below). Conservation, equilibrium,
+identity mass matrix and rotations are proved once, for general θ, and hold in both limits; only the radial tensor A is computed differently.
+Today: Coulomb and relativistic solvers exist; the massless one does not yet (operator on paper, checked for round data).
+
 ## What is established
 
 | Claim | How | Where |
@@ -61,6 +65,18 @@ One search found no mathematical analysis (existence, uniqueness, decay) of the 
 
 For isotropic f, F = 0 and A = N I: eqs. (7), (8) of Blaizot et al. without the Bose factor. The general form was derived by hand here
 (2026-12-22) and has no check script yet.
+
+## Has the "one basis, two limits" idea been said before? (first look, 2026-12-22)
+
+| Reference | How close |
+|---|---|
+| de Brito and Denicol, arXiv:2401.10098, footnote 5 | orthogonal polynomials for the relativistic equilibrium, "For massless particles, they reduce to the associated Laguerre polynomials" (they cite their ref. [7]). **The hot limit of such a basis is known** |
+| Gabbana, Simeoni, Succi, Tripiccione, "Relativistic lattice Boltzmann methods: theory and applications", arXiv:1909.04502 (abstract, contents) | orthogonal polynomials of the Maxwell-Jüttner weight, "a unified ... procedure ... bridging the gap between the ultra-relativistic regime ... and the non-relativistic one". **The unifying message is known for lattice Boltzmann**: low order, relaxation-time collisions |
+| Gabbana, Mendoza, Succi, Tripiccione, "Towards a unified lattice kinetic scheme for relativistic hydrodynamics", arXiv:1703.04605 (abstract) | the same programme, earlier |
+
+Not found so far, for the Landau equation: one Petrov-Galerkin scheme with the full nonlinear operator, exact conservation at every θ, whose basis *and*
+collision operator tend to Coulomb Landau and to massless Landau. That is the claim to test with a proper search; the limits of the
+polynomials alone are not.
 
 ## What not to claim
 
