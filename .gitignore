@@ -1,40 +1,25 @@
 # macOS metadata
 .DS_Store
 
-# pycache
-/src/__pycache__/
+# python
+__pycache__/
+.pytest_cache/
 
-# results
-/src/results/
+# legacy pipeline: results, quadrature data, operators, mass inverse, coefficients, figures
+/legacy/src/results/
+/legacy/src/quadrature/
+/legacy/src/sparse_operators/
+/legacy/src/mass/
+/legacy/time_evol/conservation/
+/legacy/plot/coeff/
+/legacy/plot/figures/
 
-# quadrature data
-/src/quadrature/
-
-# sparse operators
-/src/sparse_operators/
-
-# mass inverse
-/src/mass/
-
-# time evolution
-/time_evol/__pycache__/
-/time_evol/conservation/
-
-# plotting
-/plot/coeff/
-/plot/figures/
-/plot/__pycache__/
-
-# juttner
-/juttner/__pycache__/
-/experiments/**/__pycache__/
-
-# latex build files (docs/juttner_note)
-/docs/juttner_note/*.aux
-/docs/juttner_note/*.bbl
-/docs/juttner_note/*.blg
-/docs/juttner_note/*.log
-/docs/juttner_note/*.out
-/docs/juttner_note/*.fls
-/docs/juttner_note/*.fdb_latexmk
-/docs/juttner_note/*.pdf
+# latex build files (docs/notes)
+/docs/notes/**/*.aux
+/docs/notes/**/*.bbl
+/docs/notes/**/*.blg
+/docs/notes/**/*.log
+/docs/notes/**/*.out
+/docs/notes/**/*.fls
+/docs/notes/**/*.fdb_latexmk
+/docs/notes/**/*.pdf
