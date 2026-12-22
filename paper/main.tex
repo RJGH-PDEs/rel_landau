@@ -475,6 +475,13 @@ $16\times14$ & \val{f0.16} & \val{end.16} & \val{proj.16} & \val{neg.16} & \val{
 \item An identity mass matrix by orthogonality for $w$ and not $w^2$~\cite{LuShi2026}. The factorisation $Q=A\,G$~\cite{hanke2023,hiemstra2026wigner}. Lanczos, tanh--sinh, ETDRK4.
 \end{itemize}
 
+\paragraph{Same space, different basis.} What is known is the \emph{space} and the \emph{recipe}: polynomials in $\gamma$ times the harmonics of $\bp$, made orthogonal with the J\"uttner weight. The recipe with $\dd^3p/\gamma$ gives their functions, with $\dd^3p$ ours. For $l=1$, both start with $\bp$; the next one is $\bp\,(\gamma-c)$ in both, but $c=K_3(1/\theta)/K_2(1/\theta)$ in~\cite{metens1990relativistic} and another number here. Legendre and Chebyshev polynomials are related in the same way.
+\begin{itemize}\setlength\itemsep{1pt}
+\item \emph{Only the space matters} for what can be represented, for conservation ($1,\bp,\gamma$ are in it), for $w$ as a steady state, and for the solution of the scheme: in exact arithmetic, their polynomials would give the same $f(t)$.
+\item \emph{The basis matters} for the mass matrix (the identity with $\dd^3p$, because the equation is tested with $\dd^3p$; not with $\dd^3p/\gamma$), for the coefficients and the entries of the tensor, and for rounding.
+\end{itemize}
+So the choice of $\dd^3p$ is convenient, and it is not a new basis.
+
 \paragraph{What others have done for this equation.} Shiroto and Sentoku~\cite{shiroto2019structure} solve it on a 3D momentum grid ($128^3$) and conserve mass, momentum and energy to rounding. Daniel, Taitano and Chac\'on~\cite{daniel2020fully} have an implicit conservative solver in two dimensions. Hirvijoki~\cite{hirvijoki2019conservative} formulates a conservative finite element method. So we are \textbf{not} the first in 3D, nor the first to conserve exactly.
 
 \paragraph{What we have not found elsewhere.}
