@@ -30,13 +30,15 @@ We describe a Petrov--Galerkin spectral method for the spatially homogeneous, no
 
 \section{Introduction}
 
-Deterministic solvers for the relativistic Landau equation~\cite{beliaev1956relativistic} should conserve mass, momentum and energy and relax to the J\"uttner equilibrium. Conservative schemes exist on local discretisations~\cite{shiroto2019structure,hirvijoki2019conservative,daniel2020fully}. Hirvijoki and Adams observed~\cite{hirvijoki2017conservative} that exact energy conservation with a Galerkin method would require a new set of basis functions, because the relativistic energy is not a polynomial in the momentum.
+Deterministic solvers for the relativistic Landau equation~\cite{beliaev1956relativistic} should conserve mass, momentum and energy and relax to the J\"uttner equilibrium. The difficulty is the energy, which is not a polynomial in the momentum: Hirvijoki and Adams~\cite{hirvijoki2017conservative} concluded that a standard Galerkin method would need new basis functions to conserve it exactly. Conservative schemes on local discretisations have since found other ways. Shiroto and Sentoku~\cite{shiroto2019structure} modify the collision kernel at the discrete level, in finite differences; Hirvijoki~\cite{hirvijoki2019conservative} showed that the same idea works for finite elements, even linear ones; Daniel, Taitano and Chac\'on~\cite{daniel2020fully} impose nonlinear constraints. Here the kernel is not modified and there are no constraints.
 
 In a Petrov--Galerkin method in the spirit of Gamba and Rjasanow~\cite{Gamba_2018}, an invariant is conserved exactly if it is a test function. In earlier work~\cite{gonzalez2026petrov} we proposed such a scheme in a general form: test functions $P(r)\,r^lY_{lm}$, with $P$ a polynomial in $r=|\bp|$, and trial functions $W(r)P(r)\,r^lY_{lm}$ for a decaying radial weight $W$. With the Gaussian and exponential weights used there, $\gamma$ is not a test function, so energy was conserved only in a discrete sense, through a modified kernel, and the J\"uttner distribution is not in the trial space. We suggested there to take $W$ to be the J\"uttner distribution itself, at the price of a non-classical family of orthogonal polynomials. That puts the J\"uttner distribution in the trial space, but not $\gamma$ in the test space, as long as $P$ is a polynomial in $r$. The missing step is a change of variables: here the radial variable is the energy,
 \begin{equation}\label{eq:x}
 x = \frac{\gamma - 1}{\theta}, \qquad \gamma = \sqrt{1+r^2},
 \end{equation}
-for a temperature $\theta>0$, the weight is the J\"uttner distribution $e^{-x}$, and $P$ is a polynomial in $x$. Then $\gamma=1+\theta x$ is a test function as well, and all three invariants are conserved exactly with the unmodified kernel. Polynomials in the energy are the classical basis of the relativistic method of moments~\cite{denicol2012derivation,debrito2024method}, used there for Boltzmann-type collision terms.
+for a temperature $\theta>0$, the weight is the J\"uttner distribution $e^{-x}$, and $P$ is a polynomial in $x$. Then $\gamma=1+\theta x$ is a test function as well, and all three invariants are conserved exactly with the unmodified kernel. 
+
+Polynomials in the energy times irreducible tensors, orthogonal with respect to the J\"uttner distribution, are not new. They are the classical basis of the relativistic method of moments~\cite{denicol2012derivation,debrito2024method}, with Boltzmann or relaxation-time collision terms, and Metens and Balescu~\cite{metens1990relativistic} used such a basis with the linearised relativistic Landau operator, to compute transport coefficients. These works orthogonalise for $\dd\bp/\gamma$ and we do for $\dd\bp$: the spaces are the same, the polynomials are not. To our knowledge, this basis has not been used before for the nonlinear relativistic Landau operator.
 
 \section{The equation and its weak form}
 
@@ -80,7 +82,7 @@ Q_{isr}=-\frac12\iint\big(\nabla\phi_i(\bp)-\nabla\phi_i(\bq)\big)\cdot\Phi(\bp,
 
 \paragraph{What the change of variables does.} By~\eqref{eq:x}, $x\approx r^2/(2\theta)$ for $r\ll1$ and $x\approx r/\theta$ for $r\gg1$: the basis is Gaussian-like and smooth near $\bp=0$ and decays exponentially in the tail, like the relativistic equilibrium. Since $r^2=\gamma^2-1$, every polynomial in $r^2$ is a polynomial in $\gamma$, so the radial polynomials of the Gaussian scheme are still in the span (degree $n$ in $r^2$ is degree $2n$ in $\gamma$).
 
-\paragraph{The radial polynomials.} Unlike the Gaussian and exponential weights, $\mu_l$ is not the measure of a classical family of orthogonal polynomials: for finite $\theta$ the factor $(2+\theta x)^{l+1/2}(1+\theta x)$ is not a power of $x$. The $P^{(l)}_k$ are therefore generated numerically, by Gram--Schmidt in its stable form, the Lanczos (Stieltjes) procedure, which returns their three-term recurrence; the inner products are computed with a generalised Gauss--Laguerre rule. In the two limits of $\theta$ the measure becomes classical and the earlier trial and test spaces are recovered. As $\theta\to0$, $\dd\mu_l\propto e^{-x}x^{l+1/2}\dd x$, so $P^{(l)}_k$ tends to a multiple of the Laguerre polynomial $L^{(l+1/2)}_k(x)$, and with $\bp=\sqrt\theta\,\mathbf v$, $x\to|\mathbf v|^2/2$: these functions span the Gaussian-weight spaces. As $\theta\to\infty$, $\dd\mu_l\propto e^{-x}x^{2l+2}\dd x$, so $P^{(l)}_k$ tends to a multiple of $L^{(2l+2)}_k(x)$, with $x\approx r/\theta$: these span the exponential-weight spaces. The polynomials themselves differ from those of~\cite{gonzalez2026petrov} by a factor $2$ in the argument (there $L^{(l+1/2)}_k(r^2)$ with the weight $e^{-r^2/2}$, and $L^{(2l+2)}_k(r)$ with $e^{-r/2}$): those are orthogonal for the square of the weight, these for the weight itself, which is what makes the mass matrix the identity.
+\paragraph{The radial polynomials.} Unlike the Gaussian and exponential weights, $\mu_l$ is not the measure of a classical family of orthogonal polynomials: for finite $\theta$ the factor $(2+\theta x)^{l+1/2}(1+\theta x)$ is not a power of $x$. The $P^{(l)}_k$ are therefore generated numerically, by Gram--Schmidt in its stable form, the Lanczos (Stieltjes) procedure, which returns their three-term recurrence; the inner products are computed with a generalised Gauss--Laguerre rule. In the two limits of $\theta$ the measure becomes classical and the earlier trial and test spaces are recovered. As $\theta\to0$, $\dd\mu_l\propto e^{-x}x^{l+1/2}\dd x$, so $P^{(l)}_k$ tends to a multiple of the Laguerre polynomial $L^{(l+1/2)}_k(x)$, and with $\bp=\sqrt\theta\,\mathbf v$, $x\to|\mathbf v|^2/2$: these functions span the Gaussian-weight spaces. As $\theta\to\infty$, $\dd\mu_l\propto e^{-x}x^{2l+2}\dd x$, so $P^{(l)}_k$ tends to a multiple of $L^{(2l+2)}_k(x)$, with $x\approx r/\theta$: these span the exponential-weight spaces. The polynomials themselves differ from those of~\cite{gonzalez2026petrov} by a factor $2$ in the argument (there $L^{(l+1/2)}_k(r^2)$ with the weight $e^{-r^2/2}$, and $L^{(2l+2)}_k(r)$ with $e^{-r/2}$): those are orthogonal for the square of the weight, these for the weight itself, which is what makes the mass matrix the identity, as in the scheme of Lu and Shi~\cite{LuShi2026} for the Boltzmann equation of massless particles.
 
 \begin{rem}[Informal: one basis, two limits]
 The basis~\eqref{eq:basis} is a one-parameter family, and its two limits are classical bases, function by function and not only as spaces. Fix $k,l,m$ and measure the momentum in its thermal unit.
@@ -99,10 +101,10 @@ d_{kl}^2=\frac{8\pi\,k!}{(k+2l+2)!} .
 \]
 With $\mathbf v=\mathbf r/2$ the weight is $e^{-|\mathbf r|/2}$ and the polynomials are $L^{(2l+2)}_k(|\mathbf r|/2)$.
 \end{itemize}
-The reason is that the measure determines its orthonormal polynomials (up to sign): $\mu_l$ converges, with all its moments, to $x^{l+1/2}e^{-x}\dd x$ and to $x^{2l+2}e^{-x}\dd x$, up to constants. The mass matrix is the identity for every $\theta$ and in both limits. The energy among the test functions goes along: $(\gamma-1)/\theta\to|\mathbf v|^2/2$ in the first limit and $|\mathbf v|$ in the second. So the non-relativistic, the relativistic and the massless discretisations use one basis, at $\theta\to0$, finite $\theta$ and $\theta\to\infty$. This is a statement about the basis, for fixed $k$ and $l$; the collision operator has to be followed separately in each limit.
+The reason is that the measure determines its orthonormal polynomials (up to sign): $\mu_l$ converges, with all its moments, to $x^{l+1/2}e^{-x}\dd x$ and to $x^{2l+2}e^{-x}\dd x$, up to constants. The functions $\phi_{klm}$ converge uniformly on bounded sets of $\mathbf v$, not on all of $\R^3$. For polynomials orthogonal with respect to $\dd\bp/\gamma$, both limits were given by Kuang and Tang~\cite[sec.~5.3 of the arXiv version]{kuang2022globally}: the cold one is the same, because $\gamma\to1$, and the hot one has $L^{(2l+1)}_k$, because $1/\gamma$ removes one power of $r$. The mass matrix is the identity for every $\theta$ and in both limits. The energy among the test functions goes along: $(\gamma-1)/\theta\to|\mathbf v|^2/2$ in the first limit and $|\mathbf v|$ in the second. So the non-relativistic, the relativistic and the massless discretisations use one basis, at $\theta\to0$, finite $\theta$ and $\theta\to\infty$. This is a statement about the basis, for fixed $k$ and $l$; the collision operator has to be followed separately in each limit.
 \end{rem}
 
-\section{Conservation and equilibrium}
+\section{Conservation}
 
 \begin{prop}[Exact conservation]\label{prop:cons}
 For $K\ge1$, $L\ge1$, the solution of~\eqref{eq:ode} conserves $\int f_h\dd\bp$, $\int f_h\,\bp\dd\bp$ and $\int f_h\,\gamma\dd\bp$ exactly, with the kernel $\Phi$ unmodified.
@@ -113,12 +115,7 @@ $1$, $p_1,p_2,p_3$ and $\gamma$ are test functions: $P^{(0)}_0$ is constant, $r\
 
 By the identity mass matrix these are five coefficients of $f_h$, and their rows of $Q_{isr}$ vanish; so any time integrator built from evaluations of the right-hand side conserves them too.
 
-\begin{prop}[Equilibrium]\label{prop:eq}
-$Q(w,w)=0$; hence $f_h=w$ is a steady state of~\eqref{eq:ode}.
-\end{prop}
-\begin{proof}
-$\nabla\log w=-\theta^{-1}\bp/\gamma$, so $w(\bq)\nabla w(\bp)-w(\bp)\nabla w(\bq)=-\theta^{-1}w(\bp)w(\bq)\,\bu(\bp,\bq)$, which $\Phi$ annihilates.
-\end{proof}
+The equilibrium $w$ is itself a trial function, up to a constant, and $Q(w,w)=0$, since $\nabla\log w=-\bp/(\theta\gamma)$ and $\Phi\bu=0$; so it is an exact steady state of the scheme.
 
 \section{Rotational structure}
 
