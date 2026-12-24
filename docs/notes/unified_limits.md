@@ -74,13 +74,14 @@ For isotropic f, F = 0 and A = N I: eqs. (7), (8) of Blaizot et al. without the 
 
 | Reference | How close |
 |---|---|
+| Kuang and Tang, "Globally hyperbolic moment model of arbitrary order for three-dimensional special relativistic Boltzmann equation", arXiv:1705.03990 (2017), sec. 5.3 (read 2026-12-23) | **The closest: both limits of the basis, in one place.** Same structure as ours: polynomials in the energy, times \|p\|^l Y_lm, for the Jüttner weight. Cold (5.3.1): the weight becomes the Maxwellian and the bases "reduce to those in [18]", the non-relativistic ones; no Laguerre formula. Hot (5.3.2, theorem 5.1, with proof): generalised Laguerre in E/θ with parameter 2l+1. Moment model, not a Landau solver. Journal reference to be checked |
 | de Brito and Denicol, arXiv:2401.10098, footnote 5 | orthogonal polynomials for the relativistic equilibrium, "For massless particles, they reduce to the associated Laguerre polynomials" (they cite their ref. [7]). **The hot limit of such a basis is known** |
 | Metens and Balescu, Phys. Fluids B 2 (1990) 2076, below eq. (82) | their basis, for the linearised relativistic Landau operator, "in the nonrelativistic limit" becomes "the irreducible tensorial Hermite polynomials". **The cold limit is known** |
 | Gabbana, Simeoni, Succi, Tripiccione, "Relativistic lattice Boltzmann methods: theory and applications", arXiv:1909.04502 (abstract, contents) | orthogonal polynomials of the Maxwell-Jüttner weight, "a unified ... procedure ... bridging the gap between the ultra-relativistic regime ... and the non-relativistic one". **The unifying message is known for lattice Boltzmann**: low order, relaxation-time collisions |
 | Gabbana, Mendoza, Succi, Tripiccione, "Towards a unified lattice kinetic scheme for relativistic hydrodynamics", arXiv:1703.04605 (abstract) | the same programme, earlier |
 
-**What can be cited, and what cannot.** Both references orthogonalise with d³p/γ, we with d³p. Cold: γ → 1, the two agree, so the citation is enough. Hot: γ → |p| leaves a factor |v|: their
-polynomials tend to L_k^(2l+1)(|v|) and ours to L_k^(2l+2)(|v|): the same space, other functions. (de Brito and Denicol do not print the index; 2l+1 follows from their measure. Checked numerically
+**What can be cited, and what cannot.** Kuang and Tang, de Brito and Denicol, and Metens and Balescu orthogonalise with d³p/γ, we with d³p. Cold: γ → 1, the two agree, so the citation is enough. Hot: γ → |p| leaves a factor |v|: their
+polynomials tend to L_k^(2l+1)(|v|) and ours to L_k^(2l+2)(|v|): the same space, other functions. (Kuang and Tang prove the index 2l+1; de Brito and Denicol do not print it, but it follows from their measure. Checked numerically
 for k = 1, l = 0, 1, 2 at θ = 10⁴, not kept in a script.) So: "known for d³p/γ [refs]; ours follow in the same way", with the short proof of `note.tex`.
 
 Not found so far, for the Landau equation: one Petrov-Galerkin scheme with the full nonlinear operator, exact conservation at every θ, whose basis *and*
