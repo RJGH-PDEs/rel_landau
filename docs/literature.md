@@ -98,7 +98,7 @@ reduction for the relativistic kernel."*
 ## Still to read (Rodrigo: library access)
 
 1. ~~Metens, Balescu (1990)~~: read on 2026-12-22, see "Metens and Balescu in detail". Still open from that search: a search summary of Pike and Rose (PRE 93 (2016) 053208) says
-   "Hermite polynomials"; not verified, the PDF did not download.
+   "Hermite polynomials"; not verified, the PDF did not download. Their abstract (read 2026-12-23) says that they solve the *linearised* equation numerically, for transport coefficients: no conflict with the claim. The paper itself is still not read.
 2. Beliaev and Budker (1956): the original, for audit item 1.
 3. Shkarofsky (1997): to cite for the nonlinear harmonics; no risk seen in the abstract.
 4. Lifshitz and Pitaevskii, *Physical Kinetics*: the relativistic collision integral.
@@ -121,3 +121,22 @@ Theory to cite if needed: Strain, Guo, Comm. Math. Phys. 251 (2004) 263 (details
 - OpenAlex: 309 distinct works citing 13 papers (Shiroto-Sentoku, Daniel et al., Metens-Balescu, Strain-Taskovic, Hirvijoki-Adams, NORSE, Braams-Karney 1987 and 1989, Pike-Rose, de Brito-Denicol, Luo-Yu, Hanke-Torrilhon,
   Gamba-Rjasanow), filtered by keywords in title and abstract; for Shiroto-Sentoku, Daniel et al. and Metens-Balescu every title read. OpenAlex returned a few works fewer than it counts, and lacks some abstracts.
 - Earlier searches: `docs/history/juttner_proposal.md` (2026-12-20). **Not searched:** MathSciNet, zbMATH, conference talks, Russian literature. Ask Strain or Taskovic before submitting.
+
+## Second search, for the claim only (2026-12-23)
+
+The claim: this basis has not been used for the *nonlinear* relativistic Landau operator. **Nothing found against it.** The closest works each miss one ingredient:
+
+| Work | Nonlinear | Relativistic | Landau operator | Basis like ours |
+|---|---|---|---|---|
+| Metens, Balescu (1990) | **no** | yes | yes | yes |
+| Lu, Shi, arXiv:2507.14243 | yes | yes, massive particles too | **no**: short-range Boltzmann | massless one only, L_n^(2l+2) |
+| NORSE; Shiroto, Sentoku; Daniel et al. | yes | yes | yes | **no**: grids |
+| Ji, Held, "Full Coulomb collision operator in the moment expansion" (search summary) | yes | **no** | yes | the classical one |
+
+Lu and Shi are the ones to watch: a Landau term with a Jüttner basis would be a natural next step for them.
+
+- 6 web searches: four on the claim (spectral Galerkin, moment expansions, recent Fokker-Planck solvers, small-angle quark-gluon kinetics), two on Pike and Rose.
+- 9 arXiv API queries, which match abstracts only: relativistic with Landau, Fokker-Planck, collision operator, Coulomb collisions, Boltzmann; Beliaev-Budker or Braams-Karney; Jüttner; small-angle gluons. Titles read.
+- Opened: Wang et al., arXiv:2612.04933 (Legendre-Laguerre, exact invariants): linearised, and the word "relativistic" does not appear.
+- Same gaps as before: MathSciNet, zbMATH, conference talks, Russian literature.
+- For the limits of the basis in θ: Kuang and Tang, arXiv:1705.03990, sec. 5.3, see `docs/notes/unified_limits.md`.
