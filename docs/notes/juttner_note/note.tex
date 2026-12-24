@@ -62,17 +62,22 @@ Multiplying~\eqref{eq:landau} by a test function $\phi$, integrating by parts an
 
 \section{The scheme}
 
-\paragraph{Weight and basis.} Fix $\theta>0$ and let $x$ be as in~\eqref{eq:x}. The weight is the J\"uttner distribution at rest, $w=e^{-x}/Z$ with $Z=\int e^{-x}\dd\bp$. For each $l\ge0$ let $P^{(l)}_k$, $k=0,1,\dots$, be the orthonormal polynomials in $x$ for the measure $w\,r^{2l+2}\dd r$ on $(0,\infty)$. Since $r\dd r=\gamma\dd\gamma$, this measure is, in the variable $x$,
-\[
-\dd\mu_l(x)=\frac{\theta^{l+3/2}}{Z}\,e^{-x}\,\big(x(2+\theta x)\big)^{l+1/2}(1+\theta x)\dd x .
-\]
-With $Y_{lm}$ the real spherical harmonics, orthonormal on the sphere, the test and trial functions are
+\paragraph{Weight and basis.} Fix $\theta>0$ and let $x$ be as in~\eqref{eq:x}. The weight is the J\"uttner distribution at rest, $w=e^{-x}/Z$, where $Z=\int e^{-x}\dd\bp$ normalises it to mass $1$. With $Y_{lm}$ the real spherical harmonics, orthonormal on the sphere, the test and trial functions are
 \begin{equation}\label{eq:basis}
 \phi_{klm}(\bp)=P^{(l)}_k(x)\,r^l\,Y_{lm}(\bp/r),\qquad \psi_{klm}=w\,\phi_{klm},
 \end{equation}
-$0\le k\le K$, $0\le l\le L$, $|m|\le l$. Each $\phi_{klm}$ is a polynomial in $\gamma$ times a harmonic polynomial in $\bp$, hence smooth. By construction $\int\phi_i\,\psi_j\dd\bp=\int w\,\phi_i\phi_j\dd\bp=\delta_{ij}$: the mass matrix is the identity.
+$0\le k\le K$, $0\le l\le L$, $|m|\le l$, where $P^{(l)}_k$ is a polynomial of degree $k$, still to be chosen. Each $\phi_{klm}$ is a polynomial in $\gamma$ times a harmonic polynomial in $\bp$, hence smooth.
 
-\paragraph{Semi-discrete scheme.} Find $f_h=\sum_jf_j(t)\psi_j$ such that $\int\partial_tf_h\,\phi\dd\bp=\int Q(f_h,f_h)\,\phi\dd\bp$ for every test function $\phi$. By~\eqref{eq:weak} this is
+We choose the $P^{(l)}_k$ so that the test and trial functions are biorthonormal, $\int\phi_i\,\psi_j\dd\bp=\delta_{ij}$, where $i$ and $j$ stand for triples $(k,l,m)$. In spherical coordinates the angular integral gives $\delta_{ll'}\delta_{mm'}$, and what remains is radial:
+\[
+\int\phi_{klm}\,\psi_{k'l'm'}\dd\bp=\delta_{ll'}\delta_{mm'}\int_0^\infty P^{(l)}_k(x)\,P^{(l)}_{k'}(x)\,w\,r^{2l+2}\dd r ,
+\]
+where $r^{2l}$ comes from the two factors $r^l$ and $r^2$ from the volume element. This is $\delta_{kk'}\delta_{ll'}\delta_{mm'}$ exactly when, for each $l$, the $P^{(l)}_k$ are orthonormal for the measure $w\,r^{2l+2}\dd r$, and this defines them, up to sign. Since $r\dd r=\gamma\dd\gamma$, the measure is, in the variable $x$,
+\[
+\dd\mu_l(x)=\frac{\theta^{l+3/2}}{Z}\,e^{-x}\,\big(x(2+\theta x)\big)^{l+1/2}(1+\theta x)\dd x .
+\]
+
+\paragraph{Semi-discrete scheme.} Find $f_h=\sum_jf_j(t)\psi_j$ such that $\int\partial_tf_h\,\phi\dd\bp=\int Q(f_h,f_h)\,\phi\dd\bp$ for every test function $\phi$. With $\phi=\phi_i$ the left-hand side is $\sum_j\big(\int\phi_i\,\psi_j\dd\bp\big)\,\dd f_j/\dd t=\dd f_i/\dd t$: the mass matrix is the identity, because the two families are biorthonormal. By~\eqref{eq:weak} the scheme is then
 \begin{equation}\label{eq:ode}
 \frac{\dd f_i}{\dd t}=\sum_{s,r}Q_{isr}\,f_sf_r,
 \end{equation}
