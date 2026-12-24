@@ -215,7 +215,14 @@ From $x=a_0+b_1\Ph^{(0)}_1$ and $\phi_{010}=\sqrt3\,c_1\,p_z$,
 \end{equation}
 
 \paragraph{Two limits.}\impl{}{audit:basis_limits}
-As $\theta\to0$ with $\bp=\sqrt\theta\,\mathbf v$, $\dd\mu_l\propto x^{l+1/2}e^{-x}\dd x$ and $x\to|\mathbf v|^2/2$: Gaussian weight and Laguerre polynomials $L^{(l+1/2)}_k(|\mathbf v|^2/2)$. As $\theta\to\infty$ with $\bp=\theta\mathbf v$, $\dd\mu_l\propto x^{2l+2}e^{-x}\dd x$ and $x\to|\mathbf v|$: exponential weight and $L^{(2l+2)}_k(|\mathbf v|)$. These are the spaces of the earlier Gaussian and exponential schemes~\cite{gonzalez2026petrov}, here with an identity mass matrix.
+\emph{The weight.} For small $r$, $\sqrt{1+r^2}\approx1+r^2/2$, so $x\approx r^2/2\theta$; for large $r$, $\sqrt{1+r^2}\approx r$, so $x\approx r/\theta$. A cold weight lives at small $r$ and a hot one at large $r$. Hence, uniformly in $r\ge0$,
+\[
+e^{-x}=e^{-r^2/2\theta}+O(\theta)\quad(\theta\to0),\qquad
+e^{-x}=e^{-r/\theta}+O(1/\theta)\quad(\theta\to\infty).
+\]
+Both sides depend on $\theta$: the Jüttner weight approaches the Gaussian, or the exponential, of the same temperature.
+
+\emph{The polynomials.} In the variable $x$, which runs over $[0,\infty)$ for every $\theta$, only the measure depends on $\theta$. Up to constant factors, $\dd\mu_l\to x^{l+1/2}e^{-x}\dd x$ as $\theta\to0$ and $\dd\mu_l\to x^{2l+2}e^{-x}\dd x$ as $\theta\to\infty$. The moments converge, so for fixed $k$ and $l$ the coefficients of $\Ph^{(l)}_k$ converge to those of the normalised Laguerre polynomials $L^{(l+1/2)}_k(x)$ and $L^{(2l+2)}_k(x)$, evaluated at $x\approx r^2/2\theta$ and $x\approx r/\theta$. For the measure $\dd^3p/\gamma$ both limits are in Kuang and Tang~\cite[sec.~5.3 of the arXiv version]{kuang2022globally}: the cold one is the same, because $\gamma\to1$, and the hot one is $L^{(2l+1)}_k$, because $1/\gamma$ removes one power of $r$. The limit spaces are those of the earlier Gaussian and exponential schemes~\cite{gonzalez2026petrov}, here with an identity mass matrix.
 
 \section{The scheme}
 
