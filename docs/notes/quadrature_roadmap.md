@@ -10,14 +10,14 @@ at equal radii, where the radial integral is split.
 
 Write **p** = r_p **e**, **q** = r_q **e′**, c = **e**·**e′**. Replace the matrix kernel by 1/|**p** − **q**|.
 
-- [ ] **l = 0.** With **p** fixed,
+- [x] **l = 0.** With **p** fixed,
 
       ∫ de′ / |p − q| = 2π ∫_{-1}^{1} dc / sqrt(r_p² + r_q² − 2 r_p r_q c)
                       = (2π / (r_p r_q)) [ (r_p + r_q) − |r_p − r_q| ] = 4π / max(r_p, r_q)
 
   The kink is |r_p − r_q|. It comes from the end point c = 1, where the singularity was.
-- [ ] **l = 1.** The same with Y_1(e′) inside. Take e = e_z and Y = cos(angle). The answer should be (4π/3) (r_< / r_>²) Y_1(e).
-- [ ] **Any l** (r_< and r_> are the smaller and the larger radius):
+- [x] **l = 1.** The same with Y_1(e′) inside. Take e = e_z and Y = cos(angle). The answer should be (4π/3) (r_< / r_>²) Y_1(e).
+- [x] **Any l** (r_< and r_> are the smaller and the larger radius):
 
       ∫ Y_l(e′) / |p − q| de′ = 4π/(2l+1) · r_<^l / r_>^(l+1) · Y_l(e)
 

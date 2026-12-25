@@ -1,0 +1,105 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath, amssymb, amsthm, mathtools}
+\usepackage{hyperref}
+
+\newcommand{\bp}{\mathbf{p}}
+\newcommand{\bq}{\mathbf{q}}
+\newcommand{\be}{\mathbf{e}}
+\newcommand{\bn}{\mathbf{n}}
+\newcommand{\bz}{\mathbf{z}}
+\newcommand{\dd}{\,\mathrm{d}}
+\newcommand{\Sph}{\mathbb{S}^2}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{corollary}{Corollary}
+
+\title{Understanding the quadrature\\ \normalsize Learning note, following \texttt{docs/notes/quadrature\_roadmap.md}}
+\author{}
+\date{Started 2026-12-25}
+
+\begin{document}
+\maketitle
+
+\section{The question}
+
+The collision operator integrates over two momenta $\bp$ and $\bq$, and its kernel is singular at $\bp=\bq$. We study the simplest kernel with this difficulty, $1/|\bp-\bq|$. Write $\bp=r_p\be$ and $\bq=r_q\be'$, where $r_p,r_q>0$ are the radii and $\be,\be'$ are unit vectors. We fix $\bp$ and $r_q$ and integrate over the direction $\be'$,
+\[
+I(\be)=\int_{\Sph}\frac{Y(\be')}{|r_p\be-r_q\be'|}\dd\be',
+\]
+where $Y$ is a spherical harmonic. The harmonic is there because the solver expands the distribution in radial functions times spherical harmonics.
+
+\section{Degree \texorpdfstring{$l=0$}{l=0}: the singularity becomes a kink}
+
+Take $Y=1$. The integral covers the whole sphere, so we may put the pole at $\be$. Let $\alpha$ be the polar angle between $\be$ and $\be'$, and $\varphi$ the azimuth around $\be$. Then $\dd\be'=\sin\alpha\dd\alpha\dd\varphi$ and
+\[
+|\bp-\bq|^2=A-B\cos\alpha,\qquad A=r_p^2+r_q^2,\qquad B=2r_pr_q .
+\]
+The azimuth does not appear, so its integral gives $2\pi$. With $u=A-B\cos\alpha$ and $\dd u=B\sin\alpha\dd\alpha$,
+\[
+I=2\pi\int_0^\pi\frac{\sin\alpha\dd\alpha}{\sqrt{A-B\cos\alpha}}
+=\frac{4\pi}{B}\Big(\sqrt{A+B}-\sqrt{A-B}\Big)
+=\frac{2\pi}{r_pr_q}\Big((r_p+r_q)-|r_p-r_q|\Big)
+=\frac{4\pi}{\max(r_p,r_q)} .
+\]
+The result is finite and continuous, also at $r_p=r_q$. Its slope is not continuous there. For $r_p=1$ it is constant up to $r_q=1$ and then decays as $1/r_q$.
+
+\section{Degree \texorpdfstring{$l=1$}{l=1}: the harmonic comes out unchanged}
+
+Take $Y(\be')=\be'\cdot\bz$, where the unit vector $\bz$ is the fixed laboratory axis. Now the integrand depends on $\varphi$, since $\bz$ is in general not aligned with $\be$. We split $\be'$ along the pole and across it,
+\[
+\be'=\cos\alpha\,\be+\sin\alpha\,\bn(\varphi),
+\]
+where $\bn(\varphi)$ is the unit vector perpendicular to $\be$ that points toward $\be'$. Let $\bz_\perp=\bz-(\bz\cdot\be)\be$ and measure $\varphi$ from $\bz_\perp$. Then $\bn(\varphi)\cdot\bz=|\bz_\perp|\cos\varphi$, which integrates to zero, and
+\[
+\int_0^{2\pi}\be'\cdot\bz\dd\varphi=2\pi\cos\alpha\,(\be\cdot\bz).
+\]
+The factor $\be\cdot\bz=Y(\be)$ leaves the integral. The same substitution as before gives
+\[
+I(\be)=\lambda_1Y(\be),\qquad
+\lambda_1=2\pi\int_0^\pi\frac{\cos\alpha\sin\alpha\dd\alpha}{\sqrt{A-B\cos\alpha}}=\frac{4\pi}{3}\,\frac{r_<}{r_>^2},
+\]
+where $r_<=\min(r_p,r_q)$ and $r_>=\max(r_p,r_q)$.
+
+\section{Any degree: the Funk--Hecke formula}
+
+\begin{theorem}[Funk--Hecke~\cite{atkinson2012spherical}]\label{thm:fh}
+Let the kernel $K$ depend on $\bp=r_p\be$ and $\bq=r_q\be'$ only through $r_p$, $r_q$ and $c=\be\cdot\be'$, and let it be integrable in $c$ on $[-1,1]$. Then for every spherical harmonic $Y_{l,m}$ of degree $l\ge0$ and order $|m|\le l$,
+\begin{equation}\label{eq:fh}
+\int_{\Sph}K(r_p,r_q,\be\cdot\be')\,Y_{l,m}(\be')\dd\be'=\lambda_l(r_p,r_q)\,Y_{l,m}(\be),
+\qquad
+\lambda_l(r_p,r_q)=2\pi\int_{-1}^1K(r_p,r_q,c)\,P_l(c)\dd c,
+\end{equation}
+where $P_l$ is the Legendre polynomial of degree $l$, with $P_l(1)=1$.
+\end{theorem}
+
+In words, a kernel invariant under rotations multiplies each spherical harmonic by a number. This number is a one-dimensional integral. The two cases above are $P_0=1$ and $P_1=c$, with $c=\cos\alpha$.
+
+\begin{corollary}\label{cor:coulomb}
+For $K=1/|\bp-\bq|$ and $r_p,r_q>0$,
+\[
+\lambda_l=\frac{4\pi}{2l+1}\,\frac{r_<^l}{r_>^{l+1}} .
+\]
+\end{corollary}
+
+\begin{proof}
+For $r_p\ne r_q$ we insert the Laplace (multipole) expansion $1/|\bp-\bq|=\sum_{l\ge0}r_<^l\,r_>^{-l-1}P_l(\be\cdot\be')$ in~\eqref{eq:fh} and use $\int_{-1}^1P_lP_{l'}\dd c=2\delta_{ll'}/(2l+1)$. Both sides are continuous at $r_p=r_q$, so the formula holds there too.
+\end{proof}
+
+\paragraph{The spectrum.} For fixed radii, \eqref{eq:fh} is the spectral decomposition of an integral operator on $L^2(\Sph)$. The operator commutes with rotations, its eigenfunctions are the $Y_{l,m}$, and its eigenvalues are the $\lambda_l$. It is compact, so $\lambda_l\to0$ as $l\to\infty$, and it is self-adjoint when $K$ is real. This is the analog on the sphere of convolutions on the circle, which the Fourier modes diagonalize. Only the angles are diagonalized. For each $l$ an integral over $r_q$ with kernel $\lambda_l(r_p,r_q)$ remains.
+
+\paragraph{The role of $m$.} The order $m$ is unchanged and $\lambda_l$ does not depend on it, so each $\lambda_l$ has at least $2l+1$ eigenfunctions. The reason is that $m$ refers to the axis $\bz$, which the kernel does not know. The collision operator is quadratic, so three harmonics meet (the test function, $f(\bp)$ and $f(\bq)$). By the same symmetry its tensor is a product $A\cdot G$. The factor $A$ depends on the degrees and the radial indices, and $G$ is the integral of three spherical harmonics. The code therefore computes the tensor for $m=0$ only and obtains the other orders from $G$ (\texttt{juttner/full.py}).
+
+\section{What this means for the quadrature}
+
+\begin{enumerate}
+\item \textbf{Angles.} One integral in $c$ remains. For $1/|\bp-\bq|$ it is singular only at the end point $c=1$, and only when $r_p=r_q$.
+\item \textbf{Radii.} The number $\lambda_l$ is finite and continuous, with a kink at $r_p=r_q$. We split the integral over $r_q$ at $r_p$, so that each piece is smooth and Gauss quadrature is accurate on it.
+\item \textbf{The relativistic kernel.} It is a matrix, and $\lambda_l$ becomes a small matrix. It has no known closed form here, so the code computes the integral in the angle numerically, with a tanh-sinh rule for the end point.
+\end{enumerate}
+
+\begin{thebibliography}{9}
+\bibitem{atkinson2012spherical} K.~Atkinson and W.~Han, \emph{Spherical Harmonics and Approximations on the Unit Sphere: An Introduction}, Lecture Notes in Mathematics 2044, Springer, 2012.
+\end{thebibliography}
+
+\end{document}
