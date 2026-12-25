@@ -6,6 +6,10 @@ the same structure and cleaner formulas.
 **In one sentence.** Rotations reduce the six integrals to two radii and one angle; tanh-sinh absorbs the singularity in the angle; it leaves a kink
 at equal radii, where the radial integral is split.
 
+**Where we are (2026-12-25).** Section 1 is done, and written up in `docs/notes/quadrature_lesson/lesson.tex`, which grows with each session. The order of the
+integrals is clear: e′ (down to one angle), then e (exact), then the radii (split at the kink). **Next: section 2**, the matrix kernel. First question: what are V, W
+and X, and why do they replace Y_l? Of "Done when", the singularity and the kink are explained; conservation against accuracy is still open.
+
 ## 1. Warm-up by hand: a scalar kernel
 
 Write **p** = r_p **e**, **q** = r_q **e′**, c = **e**·**e′**. Replace the matrix kernel by 1/|**p** − **q**|.
