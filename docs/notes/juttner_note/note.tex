@@ -25,7 +25,7 @@
 \maketitle
 
 \begin{abstract}
-We describe a Petrov--Galerkin spectral method for the spatially homogeneous, nonlinear relativistic Landau equation. The trial functions are products of a J\"uttner weight, a polynomial in the particle energy $\gamma=\sqrt{1+|\bp|^2}$ and a solid harmonic. The test functions are the same without the weight. Because the radial part is written in $\gamma$ rather than in $|\bp|$, the functions $1$, $\bp$ and $\gamma$ are test functions. Mass, momentum and energy are therefore conserved exactly with the unmodified collision kernel. The J\"uttner equilibrium is an exact steady state of the scheme. Quadrature and numerical experiments will be presented elsewhere.
+We describe a Petrov--Galerkin spectral method for the spatially homogeneous, nonlinear relativistic Landau equation. The trial functions are products of a J\"uttner weight, a polynomial in the particle energy $\gamma=\sqrt{1+|\bp|^2}$ and a solid harmonic. The test functions are the same without the weight. Because the radial part is written in $\gamma$ rather than in $|\bp|$, the functions $1$, $\bp$ and $\gamma$ are test functions. Mass, momentum and energy are therefore conserved exactly with the unmodified collision kernel. The J\"uttner equilibrium is an exact steady state of the scheme. The collision tensor is computed with standard one-dimensional quadrature rules, without regularizing the singular kernel. Numerical experiments will be presented elsewhere.
 \end{abstract}
 
 \section{Introduction}
@@ -132,7 +132,36 @@ The equilibrium $w$ is itself a trial function, up to a constant. It satisfies $
 
 \section{Rotational structure}
 
-The kernel satisfies $\Phi(R\bp,R\bq)=R\,\Phi(\bp,\bq)R^{\top}$ for every orthogonal matrix $R$. The weight is radial, and the radial factor of $\phi_{klm}$ depends only on $(k,l)$. As for the Boltzmann operator~\cite{hanke2023,hiemstra2026wigner}, the tensor then factorizes as $Q_{isj}=A^{l_il_sl_j}_{k_ik_sk_j}\,G_{(l_im_i),(l_sm_s),(l_jm_j)}$. The factor $G$ contains the integrals of three real spherical harmonics (Gaunt coefficients). The factor $A$ does not depend on the orders $m_i,m_s,m_j$. In particular only the axisymmetric ($m=0$) entries of the tensor have to be computed. Their numerical evaluation must handle the integrable singularity of $\Phi$ at $\bp=\bq$. This evaluation and numerical experiments are the subject of forthcoming work.
+The kernel satisfies $\Phi(R\bp,R\bq)=R\,\Phi(\bp,\bq)R^{\top}$ for every orthogonal matrix $R$. The weight is radial, and the radial factor of $\phi_{klm}$ depends only on $(k,l)$. As for the Boltzmann operator~\cite{hanke2023,hiemstra2026wigner}, the tensor then factorizes as $Q_{isj}=A^{l_il_sl_j}_{k_ik_sk_j}\,G_{(l_im_i),(l_sm_s),(l_jm_j)}$. The factor $G$ contains the integrals of three real spherical harmonics (Gaunt coefficients). The factor $A$ does not depend on the orders $m_i,m_s,m_j$. In particular only the axisymmetric ($m=0$) entries of the tensor have to be computed. The next section describes how we compute them.
+
+\section{Quadrature}
+
+Each entry of $Q_{isj}$ is an integral over the six components of $\bp$ and $\bq$. The kernel is singular at $\bp=\bq$, where it grows like $1/|\bp-\bq|$. This singularity is integrable. We do not subtract or regularize it. We choose variables that place it at the end point of a one-dimensional integral.
+
+\paragraph{From six integrals to three.} Let $r_p=|\bp|$ and $r_q=|\bq|$ be the two radii. For fixed radii, the integral against $\Phi$ over the direction of $\bq$ commutes with rotations. It therefore acts on vector spherical harmonics~\cite{CoronaVeerapaneni2018} through a few scalar coefficients for each degree. All angular integrals are then exact except one, which gives these coefficients. Its variable is $\sigma=1-\cos\alpha\in[0,2]$, where $\alpha$ is the angle between $\bp$ and $\bq$. What remains is an integral over $r_p$, $r_q$ and $\sigma$.
+
+\paragraph{The singularity.} In these variables
+\begin{equation}\label{eq:dist}
+|\bp-\bq|^2=(r_p-r_q)^2+2\,r_pr_q\,\sigma .
+\end{equation}
+If $r_p=r_q$, the integrand grows like $\sigma^{-1/2}$ as $\sigma\to0$. If $r_p$ and $r_q$ are close but different, the integrand is finite and has a sharp peak at $\sigma=0$. In both cases the difficulty is at the same end point. We use the tanh--sinh rule~\cite{TakahasiMori1974}, whose nodes accumulate very rapidly at the end points. The same nodes serve all pairs of radii. Near the singularity $\rho=\ep\eq-\bp\cdot\bq-1$ is a difference of nearly equal numbers. We compute it instead from the equivalent formula
+\[
+\rho=\frac{|\bp-\bq|^2+|\bp\times\bq|^2}{\ep\eq+\bp\cdot\bq+1},
+\]
+with $|\bp-\bq|^2$ from~\eqref{eq:dist}. Then nothing cancels as $\bp\to\bq$.
+
+\paragraph{The radial integrals.} The integral over $\sigma$ removes the singularity but leaves a kink at $r_p=r_q$. The simplest example is
+\[
+\int_0^2\frac{\dd\sigma}{|\bp-\bq|}=\frac{2}{\max(r_p,r_q)} .
+\]
+This function is continuous, but its slope jumps at $r_p=r_q$. A Gauss rule converges slowly across a kink, so we split the integral over $r_q$ there. Let $x_p$ and $x_q$ be the values of $x$ at $r_p$ and $r_q$. We use three Gauss rules.
+\begin{itemize}
+\item For $x_p\in(0,\infty)$, we use the Gauss--Laguerre rule with weight $x_p^{1/2}e^{-x_p}$. This weight is part of the measure $\mu_0$, and the other factors of $\mu_0$ are smooth.
+\item For $x_q\in(0,x_p)$, we set $x_q=x_p\eta^2$ and use the Gauss--Legendre rule in the new variable $\eta\in(0,1)$. The square makes $r_q$ a smooth function of $\eta$ at $0$.
+\item For $x_q\in(x_p,\infty)$, we use the Gauss--Laguerre rule in $x_q-x_p$.
+\end{itemize}
+
+\paragraph{Conservation and accuracy.} The integrand of~\eqref{eq:weak} vanishes at every pair $(\bp,\bq)$ when $\phi$ is $1$, a component of $\bp$ or $\gamma$. Conservation therefore holds for any number of nodes, up to rounding. For the same reason, it does not measure the accuracy of the quadrature, which has to be checked separately.
 
 \bibliographystyle{plain}
 \bibliography{note}
