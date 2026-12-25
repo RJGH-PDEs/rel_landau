@@ -300,7 +300,11 @@ We need~\eqref{eq:ode} for $m=0$. For each pair of radii there is an integral ov
 \[
 T=J_p-J_q,
 \]
-$J_p$ with $\nabla\phi_i(\bp)$ and $J_q$ with $\nabla\phi_i(\bq)$. In this section $\phi=R(r)\,\Yh_l(\be)$ with $R=c_l\Ph_k^{(l)}r^l$, and $\gS$ is the gradient on the unit sphere.
+$J_p$ with $\nabla\phi_i(\bp)$ and $J_q$ with $\nabla\phi_i(\bq)$.
+
+The method follows the quadrature for the Coulomb kernel in~\cite{gamba2026coulomb}: the reduction by vector spherical harmonics, the assembly of $J_p$ and $J_q$, and the split of the radial integral at equal radii come from there. For the Coulomb kernel the coefficients in~\eqref{eq:five} are known in closed form and $x_X=0$. We have no such formulas for the relativistic kernel, so they are computed numerically, as one-dimensional integrals.
+
+In this section $\phi=R(r)\,\Yh_l(\be)$ with $R=c_l\Ph_k^{(l)}r^l$, and $\gS$ is the gradient on the unit sphere.
 
 \paragraph{The gradients.} A gradient has a radial and a tangential part. For the test function and for the trial function (divided by $w$, whose derivative is $-w\,x'$),\impl[eq:grad]{axisym.AxisymOperator.radial,layers.parts}{tests:builders}
 \begin{equation}\label{eq:grad}
