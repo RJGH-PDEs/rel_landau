@@ -33,6 +33,9 @@ and the first draft of session 5, `paper/main.tex`).
 - `paper/audit.md`: the audit of the mathematics, item by item, with its findings; `paper/audit/run.py` runs its checks (~40 s).
 - `experiments/juttner_*`: exploratory runs, each README with a status line. They run from any folder.
 - `docs/notes/juttner_note/note.tex`: the method note (method, with a one-page section on the quadrature; no numerical results; `note_long.tex` has the longer proofs).
+  The note is shared with Gamba on Overleaf (there `note.tex` is `main.tex`); the master copy is here. `docs/notes/juttner_note/overleaf.sh status|push|pull`:
+  after committing a change to the note, `push` sends it when Rodrigo asks; it stops if Overleaf has edits, and then `pull` merges them here. Do not discard a `pull`
+  without telling him: the next `push` would overwrite those edits.
   `docs/notes/juttner_species/species.tex`: several species. `docs/history/juttner_proposal.md`: historical.
   `docs/notes/quadrature_roadmap.md`: Rodrigo's reading plan for the quadrature, Coulomb first, with checkboxes.
   `docs/notes/unified_limits.md`: parked idea for the thesis (θ → 0 is Coulomb Landau, θ → ∞ massless Landau).
