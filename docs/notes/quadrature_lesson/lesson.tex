@@ -90,16 +90,55 @@ For $r_p\ne r_q$ we insert the Laplace (multipole) expansion $1/|\bp-\bq|=\sum_{
 
 \paragraph{The role of $m$.} The order $m$ is unchanged and $\lambda_l$ does not depend on it, so each $\lambda_l$ has at least $2l+1$ eigenfunctions. The reason is that $m$ refers to the axis $\bz$, which the kernel does not know. The collision operator is quadratic, so three harmonics meet (the test function, $f(\bp)$ and $f(\bq)$). By the same symmetry its tensor is a product $A\cdot G$. The factor $A$ depends on the degrees and the radial indices, and $G$ is the integral of three spherical harmonics. The code therefore computes the tensor for $m=0$ only and obtains the other orders from $G$ (\texttt{juttner/full.py}).
 
-\section{What this means for the quadrature}
+\section{The algorithm for the relativistic kernel}\label{sec:algorithm}
 
-\begin{enumerate}
-\item \textbf{Angles.} One integral in $c$ remains. For $1/|\bp-\bq|$ it is singular only at the end point $c=1$, and only when $r_p=r_q$.
-\item \textbf{Radii.} The number $\lambda_l$ is finite and continuous, with a kink at $r_p=r_q$. We split the integral over $r_q$ at $r_p$, so that each piece is smooth and Gauss quadrature is accurate on it.
-\item \textbf{The relativistic kernel.} It is a matrix, and $\lambda_l$ becomes a small matrix. It has no known closed form here, so the code computes the integral in the angle numerically, with a tanh-sinh rule for the end point.
-\end{enumerate}
+The relativistic Landau kernel $\Phi(\bp,\bq)$ is a symmetric $3\times3$ matrix that grows like $1/|\bp-\bq|$ at $\bp=\bq$. Each entry of the discrete operator is a six-dimensional integral of the form
+\[
+\iint \mathbf{a}(\bp)\cdot\Phi(\bp,\bq)\,\mathbf{b}(\bq)\dd\bp\dd\bq ,\qquad
+\dd\bp\dd\bq=r_p^2\,r_q^2\dd r_p\dd r_q\dd\be\dd\be',
+\]
+or a finite sum of such integrals. The vector fields $\mathbf{a}$ and $\mathbf{b}$ are built from the basis functions and their gradients. For fixed radii they are polynomials in $\be$ and in $\be'$. The kernel satisfies
+\begin{equation}\label{eq:rotation}
+\Phi(R\bp,R\bq)=R\,\Phi(\bp,\bq)R^\top\quad\text{for every rotation }R .
+\end{equation}
+
+\paragraph{Step 1. The first sphere, from two dimensions to one.} We fix $\bp$ and $r_q$ and integrate over $\be'$. By~\eqref{eq:rotation} the map
+\[
+\mathbf{b}\;\mapsto\;\int_{\Sph}\Phi(r_p\be,r_q\be')\,\mathbf{b}(\be')\dd\be'
+\]
+commutes with rotations. It therefore acts on the vector spherical harmonics of each degree, which replace the $Y_{l,m}$, through a small matrix of coefficients. The matrix depends on the degree and on the radii, but not on $m$. This is the vector analog of Theorem~\ref{thm:fh}, and it follows from Schur's lemma. The vector harmonics are those of~\cite{corona2018boundary}, and their use for the Landau equation comes from~\cite{gamba2026coulomb}. Each coefficient is an integral over the angle between $\be$ and $\be'$ only.
+
+We could also integrate over $\be$ first, since $\Phi(\bp,\bq)=\Phi(\bq,\bp)$.
+
+\paragraph{Step 2. The angle, numerically.} For the Coulomb kernel these coefficients are known in closed form~\cite{gamba2026coulomb}. We have no such formulas for the relativistic kernel, so we compute the one-dimensional integrals numerically. In the variable $\sigma=1-\be\cdot\be'\in[0,2]$,
+\[
+|\bp-\bq|^2=(r_p-r_q)^2+2r_pr_q\,\sigma ,
+\]
+so the singularity is at the end point $\sigma=0$, and only when $r_p=r_q$. The tanh--sinh rule~\cite{takahasi1974double} is made for singular end points.
+
+\paragraph{Step 3. The second sphere, exactly.} The kernel no longer appears in the angles. What remains in $\be$ is a polynomial on the sphere. This is still a two-dimensional integral, but a quadrature rule on the sphere with enough nodes computes it exactly.
+
+\paragraph{Step 4. The two radii, split at the kink.} The coefficients of Step~1 are finite and continuous in $r_p$ and $r_q$, with a kink at $r_p=r_q$, as in Corollary~\ref{cor:coulomb}. For each $r_p$ we split the integral over $r_q$ into $r_q<r_p$ and $r_q>r_p$. The integrand is smooth on each side, and we use a Gauss rule on each. The integral over $r_p$ needs no split.
+
+\paragraph{Summary.} Of the six dimensions, three are integrated without quadrature error (one in Step~1 and two in Step~3). Three carry a quadrature error, namely the angle and the two radii.
+\begin{center}
+\begin{tabular}{llll}
+\hline
+Integral & Dimensions & Relativistic & Coulomb \\
+\hline
+$\be'$, reduced to the angle & $2\to1$ & exact, by symmetry & exact, by symmetry \\
+angle between $\be$ and $\be'$ & $1$ & tanh--sinh & closed form \\
+$\be$ & $2$ & exact & exact \\
+$r_p$, $r_q$ & $2$ & Gauss, split at $r_p=r_q$ & split at $r_p=r_q$ \\
+\hline
+\end{tabular}
+\end{center}
 
 \begin{thebibliography}{9}
 \bibitem{atkinson2012spherical} K.~Atkinson and W.~Han, \emph{Spherical Harmonics and Approximations on the Unit Sphere: An Introduction}, Lecture Notes in Mathematics 2044, Springer, 2012.
+\bibitem{corona2018boundary} E.~Corona and S.~Veerapaneni, \emph{Boundary integral equation analysis for suspension of spheres in Stokes flow}, Journal of Computational Physics 362 (2018), 327--345.
+\bibitem{gamba2026coulomb} I.~M.~Gamba, R.~J.~Gonz\'alez Hern\'andez and G.~Kosmacher, \emph{Solving the Coulomb Landau equation for long times with layer potentials}, manuscript in preparation, 2026.
+\bibitem{takahasi1974double} H.~Takahasi and M.~Mori, \emph{Double exponential formulas for numerical integration}, Publications of the Research Institute for Mathematical Sciences 9 (1974), 721--741.
 \end{thebibliography}
 
 \end{document}
