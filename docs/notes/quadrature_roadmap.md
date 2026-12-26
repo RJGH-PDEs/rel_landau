@@ -6,9 +6,17 @@ the same structure and cleaner formulas.
 **In one sentence.** Rotations reduce the six integrals to two radii and one angle; tanh-sinh absorbs the singularity in the angle; it leaves a kink
 at equal radii, where the radial integral is split.
 
-**Where we are (2026-12-25).** Section 1 is done, and written up in `docs/notes/quadrature_lesson/lesson.tex`, which grows with each session. The order of the
-integrals is clear: e′ (down to one angle), then e (exact), then the radii (split at the kink). **Next: section 2**, the matrix kernel. First question: what are V, W
-and X, and why do they replace Y_l? Of "Done when", the singularity and the kink are explained; conservation against accuracy is still open.
+**Where we are (2026-12-25).** Section 1 is done. The lesson note, `docs/notes/quadrature_lesson/lesson.tex`, has it, and also the relativistic algorithm in
+four steps: the sphere of e′ down to one angle, the angle numerically, the sphere of e exactly, the radii split at the kink. The quadrature section of the
+Jüttner note follows the same steps.
+
+**Next: section 2, the matrix kernel.** The sentences to understand are in Step 1 of the lesson note: "acts on the vector spherical harmonics of each degree
+through a small matrix of coefficients", which depends on the degree and the radii but not on m. Start here:
+1. A vector field gives an arrow at each point e of the sphere. The first one built from Y is Y(e) e, pointing outward.
+2. Open question: from the function Y, what is a natural arrow along the surface? And a second one, perpendicular to it?
+3. Then: V, W and X as combinations of these three, why X does not mix with V and W, and the small matrix. Add it to the lesson note.
+
+Of "Done when", the singularity and the kink are explained. Conservation against accuracy is still open.
 
 ## 1. Warm-up by hand: a scalar kernel
 
