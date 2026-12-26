@@ -163,6 +163,15 @@ sideways & $\mathbf{h}=\be\times\bn$ & $\mathbf{h}$ \\
 \hline
 \end{tabular}
 \end{center}
+``Outward'' and ``along the surface'' are different arrows at different points, like ``up'' and ``north'' at two places on Earth. Walking from $\be$ to $\be'$ along the great circle, both turn by the angle $\alpha$, and the sideways direction does not change (Figure~\ref{fig:frames}).
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.55\textwidth]{frames.png}
+\caption{Slice of the sphere through $\be$ and $\be'$, with the three directions at each point. The vector $\mathbf{h}$ points out of the page.}
+\label{fig:frames}
+\end{figure}
+
 In these directions $\Phi$ has five components that can be nonzero. They depend only on $c$ and the radii:
 \[
 k_1=\be\cdot\Phi\be',\qquad k_2=\be\cdot\Phi\mathbf{t},\qquad k_3=\bn\cdot\Phi\be',\qquad k_4=\bn\cdot\Phi\mathbf{t},\qquad k_5=\mathbf{h}\cdot\Phi\mathbf{h} .
@@ -277,6 +286,59 @@ $r_p$, $r_q$ & $2$ & Gauss, split at $r_p=r_q$ & one exact, one split at $r_p=r_
 \hline
 \end{tabular}
 \end{center}
+
+\section{Outlook: the Boltzmann operator}\label{sec:boltzmann}
+
+\emph{To read after the Coulomb and relativistic Landau operators are clear. Nothing above depends on it.} The derivation is in the repository \texttt{rel\_boltz}, folder \texttt{exact/}. It was written with Claude and has not yet been checked by hand.
+
+The massless relativistic Boltzmann operator with constant cross section $\sigma=1$ can be integrated by the same steps. Two momenta $\boldsymbol\xi$ and $\boldsymbol\zeta$ collide, and the direction $\omega\in\Sph$ determines the momentum $\boldsymbol\xi'$ after the collision. In the weak form with the collision in the test function $\phi$, each entry of the tensor is, up to a constant factor,
+\[
+\iint(1-c)\,\psi_s(\boldsymbol\xi)\,\psi_u(\boldsymbol\zeta)\Big[\int_{\Sph}\phi(\boldsymbol\xi')\dd\omega-4\pi\,\phi(\boldsymbol\xi)\Big]\dd\boldsymbol\xi\dd\boldsymbol\zeta,
+\qquad c=\frac{\boldsymbol\xi\cdot\boldsymbol\zeta}{|\boldsymbol\xi||\boldsymbol\zeta|} .
+\]
+
+\paragraph{The sphere first.} Let $E=|\boldsymbol\xi|+|\boldsymbol\zeta|$, $\mathbf{P}=\boldsymbol\xi+\boldsymbol\zeta$, $P=|\mathbf{P}|$ and $x=\omega\cdot\mathbf{P}/P$. Then
+\[
+|\boldsymbol\xi'|=\tfrac12(E+Px),\qquad \boldsymbol\xi'\cdot\frac{\mathbf{P}}{P}=\tfrac12(P+Ex) .
+\]
+Both depend on $x$ only. For fixed $x$, the direction of $\boldsymbol\xi'$ runs over a circle around $\mathbf{P}$, and the average of $Y_{l,m}$ over that circle is $P_l(\cos\vartheta)\,Y_{l,m}(\mathbf{P}/P)$, where $\vartheta$ is the angle between $\boldsymbol\xi'$ and $\mathbf{P}$. This is the argument behind Theorem~\ref{thm:fh}. For $\phi=g(|\boldsymbol\xi'|)\,Y_{l,m}$ it gives
+\[
+\int_{\Sph}\phi(\boldsymbol\xi')\dd\omega=a(E,P)\,Y_{l,m}\Big(\frac{\mathbf{P}}{P}\Big),\qquad
+a(E,P)=2\pi\int_{-1}^1 g\big(|\boldsymbol\xi'|\big)\,P_l(\cos\vartheta)\dd x .
+\]
+The harmonic comes out multiplied by one number. The Landau operator needs five because it acts on gradients, which are vector fields. By rotations, two radii and the angle between $\boldsymbol\xi$ and $\boldsymbol\zeta$ remain, and the orders $m$ enter through Gaunt numbers.
+
+\paragraph{No singularity and no kink.} The kernel $1-c$ is a polynomial. For the basis functions of that code, $\int\phi(\boldsymbol\xi')\dd\omega$ is a polynomial in $E$ and $\mathbf{P}$. After the angular integral the integrand is therefore one polynomial in the two radii, times exponentials, on both sides of $|\boldsymbol\xi|=|\boldsymbol\zeta|$. Gauss rules of a fixed size are exact.
+
+\paragraph{With mass, the kink returns.} For particles with mass and constant $\sigma$, the collision rate has the factor $\sqrt{(p\cdot q)^2-1}$, with the product of four-vectors and $m=c=1$. It behaves like $|\bp-\bq|$ near $\bp=\bq$. The script \texttt{kink\_test.py}, next to this note, integrates over one radius with the other fixed. The relative errors with $32$ Gauss points per piece are:
+\begin{center}
+\begin{tabular}{lll}
+\hline
+Kernel & One piece & Split at equal radii \\
+\hline
+Boltzmann, massless, gain term & rounding & rounding \\
+Boltzmann with mass, collision rate & $1\cdot10^{-5}$ & rounding \\
+relativistic Landau, one scalar piece & $6\cdot10^{-3}$ & rounding \\
+\hline
+\end{tabular}
+\end{center}
+The gain term with mass has not been tested.
+
+\paragraph{The common description.} For each of these operators, rotations leave two radii and one angle. The kernel decides the rest:
+\begin{center}
+\begin{tabular}{llll}
+\hline
+Operator & Numbers per degree & Angle & Radii \\
+\hline
+Coulomb Landau & $2\times2$ matrix; green gives zero & closed form & split \\
+relativistic Landau & $2\times2$ matrix and one number & tanh--sinh & split \\
+Boltzmann, massless, $\sigma=1$ & one number & Gauss, exact & no split, exact \\
+\hline
+\end{tabular}
+\end{center}
+If $\sigma$ depends on the scattering angle, $\mathbf{P}$ is no longer the only axis of the integral over $\omega$. The formula with $a(E,P)$ then fails, although the reduction by rotations still holds.
+
+\paragraph{Sources.} The notes of \texttt{rel\_boltz} (\texttt{docs/prior\_work.md}) trace the ingredients to Lu and Shi (arXiv:2507.14243, the same operator and spaces, with exact sums for the entries), Wagner, Ambru\c{s} and Moln\'ar (arXiv:2309.09335, the integral over $\omega$), and Hiemstra, Kessler and Abdelmalik (arXiv:2605.28475, the reduction by rotations for the classical equation). The search found no work that combines the three steps.
 
 \begin{thebibliography}{9}
 \bibitem{atkinson2012spherical} K.~Atkinson and W.~Han, \emph{Spherical Harmonics and Approximations on the Unit Sphere: An Introduction}, Lecture Notes in Mathematics 2044, Springer, 2012.

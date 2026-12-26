@@ -71,6 +71,15 @@ What changes from Coulomb:
 
 Why there is no closed form from Laplace and Stokes: the relativistic kernel is not a function of p − q, and γ introduces a scale (mc).
 
+## Later: one description of all the quadratures (parked, 2026-12-26)
+
+Not before sections 2 and 3 are done. Rodrigo hopes to condense all the quadratures and describe them together: Coulomb Landau, relativistic Landau, and the
+massless Boltzmann operator of the repo `rel_boltz` (`exact/README.md`). Rotations always leave two radii and one angle; the kernel decides whether tanh-sinh and
+the split are needed. Written down in the last section of the lesson note, with `quadrature_lesson/kink_test.py`. Related: `unified_limits.md`.
+
+- [ ] Check the Boltzmann derivation by hand.
+- [ ] Not tested: the gain term with mass, and a cross section that depends on the scattering angle.
+
 ## Done when
 
 You can explain without notes: where the singularity goes, why there is a kink, and why good conservation says nothing about the accuracy of the quadrature.
