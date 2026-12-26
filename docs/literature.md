@@ -39,12 +39,12 @@
 | Recurrences by Lanczos (Stieltjes) on a discretised measure | Gautschi, SIAM J. Sci. Stat. Comput. 3 (1982) 289; Gragg, Harrod, Numer. Math. 44 (1984) 317 | details | nothing |
 | Gauss-Laguerre nodes | Golub, Welsch, Math. Comp. 23 (1969) 221 | details | nothing |
 | tanh-sinh for the 1/\|p−q\| singularity | Takahasi, Mori, Publ. RIMS 9 (1974) 721 (Crossref: 1973) | details | its use here |
-| Splitting the radial integral at the kink | standard; Coulomb paper, step 3; for Boltzmann a split along the diagonal (Duffy): Hiemstra, Keßler, Abdelmalik, sec. 4 | searched | the substitution x_q = x_p u² (elementary) |
+| Splitting the radial integral at the kink | standard; Coulomb paper, step 3. Related, for Boltzmann (kernel u^γ, u the relative speed; not smooth at u = 0): Hiemstra, Keßler, Abdelmalik integrate over v > w only because the cross section is not analytic across v = w (sec. 4.3, 4.3.1), the closest to ours; their Duffy split (sec. 4.3.2) is another one, for the cone in the radial and angular variables together | read: sec. 4.3 | the substitution x_q = x_p u² (elementary) |
 | Q = A·G, only m = 0 computed, selection rules | Hanke, Torrilhon, J. Sci. Comput. 95 (2023) 78, eqs. (32)-(35); Hiemstra, Keßler, Abdelmalik, J. Comput. Phys. (2026) 115683, arXiv:2605.28475; earlier Kumar, Aust. J. Phys. 20 (1967) 205; Massot, J. Math. Phys. 17 (1976) 1392 | read (Coulomb project); searched; the last two via Hiemstra et al. | that it holds for this kernel, by equivariance |
 | Zeroing the rows of the invariants | Hiemstra et al., sec. 4.4 | searched | nothing |
 | V, W, X harmonics and layer operators on the sphere | Hill, Am. J. Phys. 22 (1954) 211; Corona, Veerapaneni, J. Comput. Phys. 362 (2018) 327, arXiv:1707.06551, eqs. (3.6)-(3.8), Thm. 2 | details; read: secs. 3.1, 3.2 | |
 | Landau tensor from them | the Coulomb paper, appendix | our own | earlier work of ours |
-| **The same reduction for a kernel that is not a function of p − q: 3×3 matrix per degree, X decoupled by parity, coefficients as 1D integrals at the pole** | the argument is Schur's lemma, as in Hanke-Torrilhon (Lemma 9.6). For this kernel: **not found** | two searches | **`layers.py`.** Present it as an application of a standard argument. X is *not* a relativistic novelty: Stokes has S[X] ≠ 0 (eq. 3.8); it is Coulomb Landau that lacks it |
+| **The same reduction for a kernel that is not a function of p − q: 3×3 matrix per degree, X decoupled by parity, coefficients as 1D integrals at the pole** | the argument is Schur's lemma, as in Hanke-Torrilhon (Lemma 9.6). For this kernel: **not found**. For general kernels, vector and tensor Funk-Hecke formulas: Freeden, Schreiner, *Spherical Functions of Mathematical Geosciences* (Springer, 2009), doi:10.1007/978-3-540-85112-7, chs. 5, 6 | two searches; a third on 2026-12-26; of the book only the introduction (publisher's excerpt) | **`layers.py`.** Present it as an application of a standard argument. X is *not* a relativistic novelty: Stokes has S[X] ≠ 0 (eq. 3.8); it is Coulomb Landau that lacks it |
 | Relativistic operator in spherical harmonics, nonlinear | potentials: Braams, Karney, PRL 59 (1987) 1817 and Phys. Fluids B 1 (1989) 1355; all nonlinear terms: Shkarofsky, Phys. Plasmas 4 (1997) 2464 | details; searched; abstract | a different route: tensor in a basis, no potentials |
 | ETDRK4 | Cox, Matthews, J. Comput. Phys. 176 (2002) 430; Kassam, Trefethen, SIAM J. Sci. Comput. 26 (2005) 1214 | details | nothing |
 | Integrating factor | Lawson, SIAM J. Numer. Anal. 4 (1967) 372 | via the Coulomb paper | nothing |
@@ -104,6 +104,9 @@ reduction for the relativistic kernel."*
 4. Lifshitz and Pitaevskii, *Physical Kinetics*: the relativistic collision integral.
 5. Akhiezer, pp. 42-49, to cite the theorem from the book itself.
 6. Denicol and Rischke, *Microscopic Foundations of Relativistic Fluid Dynamics* (Springer, 2021), doi:10.1007/978-3-030-82077-0: derivations of the basis.
+7. Freeden and Schreiner (2009), chs. 5 and 6 (vector and tensor Funk-Hecke formulas): is Theorem "The five numbers" of `notes/quadrature_lesson/lesson.tex` (the kernel on
+   Y e, ∇_S Y, X as five integrals over c, for any kernel with the two symmetries) there, and under which number? Also Freeden, Gervens, Schreiner, *Constructive Approximation on the Sphere* (1998). Found
+   through Aluie, arXiv:1808.03323, who uses "their generalization of the Funk-Hecke theorem to vectors and tensors". Until then, do not claim the table as new.
 
 Theory to cite if needed: Strain, Guo, Comm. Math. Phys. 251 (2004) 263 (details); Strain, Wang, Quart. Appl. Math. 78 (2020) 107 (details); Henderson, Snelson, Tarfulea, Taskovic, arXiv:2505.12017 (read: introduction).
 

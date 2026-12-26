@@ -93,8 +93,6 @@ For $r_p\ne r_q$ we insert the Laplace (multipole) expansion $1/|\bp-\bq|=\sum_{
 
 \section{Vector fields: three building blocks for each harmonic}\label{sec:vector}
 
-\emph{In progress.} The computation of the numbers $a$ and $b$ at the end of this section is still to be worked through.
-
 \paragraph{Why vectors.} The Landau kernel $\Phi(\bp,\bq)$ is a $3\times3$ matrix, so it acts on a vector field $\mathbf{b}$. For fixed radii the integral over the direction $\be'$ defines the operator
 \begin{equation}\label{eq:L}
 \mathcal{L}[\mathbf{b}](\be)=\int_{\Sph}\Phi(r_p\be,r_q\be')\,\mathbf{b}(\be')\dd\be' .
@@ -138,13 +136,92 @@ with a number in front of each field on the right. These are five numbers. In th
 
 \paragraph{Why the radial field does not stay radial.} The output at $\be$ is a weighted sum of the vectors at all other points $\be'$, where the radial direction is different. Take $Y=\be\cdot\bz$ and $\be=(1,0,0)$ on the equator. At the two points $45^\circ$ north and south of $\be$ on the same meridian, the radial field is $(\tfrac12,0,\tfrac12)$ and $(-\tfrac12,0,\tfrac12)$. A kernel that is a multiple of the identity and depends only on $\be\cdot\be'$ gives them equal weights. Their sum is $(0,0,1)$, which is tangent to the sphere at $\be$ and points along $\nabla_SY$.
 
-\paragraph{To be worked through.} For the simple kernel $k(\be\cdot\be')\,I$, where $k$ is an integrable function and $I$ the identity matrix, and for $Y=\be\cdot\bz$,
-\[
+\paragraph{The simplest example, by circles.} Take the kernel $k(\be\cdot\be')\,I$, where $k$ is an integrable function and $I$ the identity matrix, and $Y=\be\cdot\bz$, the height. The radial field goes in. We add up the neighbors $\be'$ on the circle at angle $\alpha$ around $\be$, and then the circles.
+\begin{itemize}
+\item \emph{On the equator} the height $Y(\be)$ is zero, so we see only the gradient part of the output. With $\varphi$ measured from north, the neighbor has height $\sin\alpha\cos\varphi$, and its radial vector has vertical component $\sin^2\!\alpha\cos^2\!\varphi$. The circle gives $\pi\sin^2\!\alpha$, and the other components cancel.
+\item \emph{At the north pole} the gradient is zero, so we see only the radial part. The neighbor has height $\cos\alpha$, and its radial vector has vertical component $\cos^2\!\alpha$. The circle gives $2\pi\cos^2\!\alpha$.
+\end{itemize}
+With $c=\cos\alpha$ and $\sin\alpha\dd\alpha=\dd c$ (limits exchanged), the sum over the circles is
+\begin{equation}\label{eq:ab}
 \mathcal{L}[Y\be]=a\,Y\be+b\,\nabla_SY,\qquad
 a=2\pi\int_{-1}^1k(c)\,c^2\dd c,\qquad
 b=\pi\int_{-1}^1k(c)\,(1-c^2)\dd c .
+\end{equation}
+By the rotation symmetry $a$ and $b$ are the same at every point, so two convenient points are enough. For $k=1$ both are $4\pi/3$, and the output is the constant field $\tfrac{4\pi}{3}\bz$.
+
+\section{The five numbers, for any kernel}\label{sec:five}
+
+Now let $\Phi$ be any kernel with the two symmetries. For fixed radii, let $\be'$ be at angle $\alpha\in(0,\pi)$ from $\be$, and write $c=\cos\alpha$ and $s=\sin\alpha$. Each point has its own three directions:
+\begin{center}
+\begin{tabular}{lll}
+\hline
+Direction & at $\be$ (output) & at $\be'$ (input) \\
+\hline
+outward & $\be$ & $\be'=c\,\be+s\,\bn$ \\
+along the surface, away from $\be$ toward $\be'$ & $\bn$ & $\mathbf{t}=c\,\bn-s\,\be$ \\
+sideways & $\mathbf{h}=\be\times\bn$ & $\mathbf{h}$ \\
+\hline
+\end{tabular}
+\end{center}
+In these directions $\Phi$ has five components that can be nonzero. They depend only on $c$ and the radii:
+\[
+k_1=\be\cdot\Phi\be',\qquad k_2=\be\cdot\Phi\mathbf{t},\qquad k_3=\bn\cdot\Phi\be',\qquad k_4=\bn\cdot\Phi\mathbf{t},\qquad k_5=\mathbf{h}\cdot\Phi\mathbf{h} .
 \]
-The two-dimensional integral becomes two one-dimensional integrals, as in Theorem~\ref{thm:fh}. The derivation splits $\be'$ along $\be$ and across it, as in the case $l=1$.
+The others mix $\mathbf{h}$ with the plane of $\be$ and $\be'$. The reflection in that plane is a rotation times $-1$, so it is a symmetry of the kernel, and it makes them zero.
+
+\begin{theorem}[The five numbers]\label{thm:five}
+Let $\Phi$ satisfy~\eqref{eq:rotation} and $\Phi(-\bp,-\bq)=\Phi(\bp,\bq)$, and let $k_1,\dots,k_5$ be integrable in $c$ on $[-1,1]$. Let $Y$ be a spherical harmonic of degree $l\ge1$ and any order, and write $P=P_l$, $N=l(l+1)$ and $g=c\,P'-s^2P''$. Then $\mathcal{L}$ acts on the fields of $Y$ as follows, with all integrals over $c\in[-1,1]$:
+\begin{center}
+\renewcommand{\arraystretch}{2.1}
+\begin{tabular}{l|ccc}
+ & $Y\be$ in (red) & $\nabla_SY$ in (blue) & $\mathbf{X}$ in (green) \\
+\hline
+$Y\be$ out (red) & $\displaystyle 2\pi\int k_1\,P\dd c$ & $\displaystyle -2\pi\int k_2\,s\,P'\dd c$ & $0$ \\
+$\nabla_SY$ out (blue) & $\displaystyle \frac{2\pi}{N}\int k_3\,s\,P'\dd c$ & $\displaystyle \frac{2\pi}{N}\int (k_4\,g+k_5\,P')\dd c$ & $0$ \\
+$\mathbf{X}$ out (green) & $0$ & $0$ & $\displaystyle \frac{2\pi}{N}\int (k_5\,g+k_4\,P')\dd c$ \\
+\end{tabular}
+\end{center}
+For $l=0$ only $Y\be$ is nonzero, and it is multiplied by $2\pi\int k_1\dd c$.
+\end{theorem}
+
+\begin{proof}
+We integrate over the circle at angle $\alpha$ first. Let $\varphi$ be the azimuth around $\be$, measured from $\nabla_SY(\be)$ (from any direction if this vector is zero). On the circle, $Y(\be')$ is a sum of a constant part, a part of frequency one in $\varphi$, and higher frequencies. The first two are
+\[
+P(c)\,Y(\be)\qquad\text{and}\qquad A\,s\,P'(c)\cos\varphi,\qquad A=\frac{2}{N}\,|\nabla_SY(\be)| .
+\]
+Indeed, the functions of $\alpha$ are the Legendre functions of orders $0$ and $1$. The constants follow from letting $\alpha\to0$, where $Y(\be')\approx Y(\be)+\alpha\,|\nabla_SY(\be)|\cos\varphi$ and $P'(1)=N/2$.
+
+The gradient at $\be'$ is $\nabla_SY=\partial_\alpha Y\,\mathbf{t}+s^{-1}\partial_\varphi Y\,\mathbf{h}$, and $\mathbf{X}=\be'\times\nabla_SY=\partial_\alpha Y\,\mathbf{h}-s^{-1}\partial_\varphi Y\,\mathbf{t}$. Applying $\Phi$ to the three fields gives
+\begin{align*}
+\Phi\,(Y\be')&=Y\,(k_1\be+k_3\bn),\\
+\Phi\,\nabla_SY&=\partial_\alpha Y\,(k_2\be+k_4\bn)+s^{-1}\partial_\varphi Y\,k_5\mathbf{h},\\
+\Phi\,\mathbf{X}&=\partial_\alpha Y\,k_5\mathbf{h}-s^{-1}\partial_\varphi Y\,(k_2\be+k_4\bn).
+\end{align*}
+Now we integrate over $\varphi$. The vector $\be$ is constant, so its coefficient keeps only the constant part of $Y$, with $\partial_\alpha P(\cos\alpha)=-s\,P'(c)$. The vectors $\bn$ and $\mathbf{h}$ have frequency one, so their coefficients keep only the part of frequency one. There $\partial_\alpha(s\,P')=c\,P'-s^2P''=g$, and
+\[
+\partial_\alpha Y\to A\,g\cos\varphi,\qquad s^{-1}\partial_\varphi Y\to-A\,P'\sin\varphi .
+\]
+Let $\mathbf{u}$ be the unit vector along $\nabla_SY(\be)$. Then $\bn=\cos\varphi\,\mathbf{u}+\sin\varphi\,(\be\times\mathbf{u})$ and $\mathbf{h}=-\sin\varphi\,\mathbf{u}+\cos\varphi\,(\be\times\mathbf{u})$. The integrals of $\cos^2\!\varphi$ and $\sin^2\!\varphi$ are $\pi$, and that of $\sin\varphi\cos\varphi$ is $0$. With $\pi A\,\mathbf{u}=\frac{2\pi}{N}\nabla_SY(\be)$ this gives the table, after the integral over $\alpha$ with $s\dd\alpha=\dd c$ (limits exchanged).
+\end{proof}
+
+\paragraph{Where it comes from.} We derived this form of the table for this note (2026-12-26), and we do not claim that it is new. It is a Funk--Hecke formula for vector fields. Vector and tensor versions of that formula are part of the theory of Freeden and Schreiner~\cite{freeden2009spherical}, whose introduction describes them. We have not read their theorems yet, so we do not know whether the table is there in this form. That each degree gives a small matrix is Schur's lemma. The code finds the same numbers by integrating the fields with $\be$ at the pole. For the Laplace and Stokes kernels, Corona and Veerapaneni~\cite{corona2018boundary} give the values in closed form, but no formula for a general kernel in the parts that we have read.
+
+\paragraph{How to read the table.}
+\begin{itemize}
+\item Red to red is Theorem~\ref{thm:fh} with $k_1$ as the scalar kernel.
+\item The derivative $P'$ appears when blue goes in or comes out, because blue is the gradient of $Y$.
+\item Green is blue rotated by $90^\circ$, so $k_4$ and $k_5$ exchange places.
+\item For $\Phi=k(c)I$ and $l=1$ we have $k_1=kc$, $k_3=ks$, $P=c$, $P'=1$ and $N=2$. The first column is then $a$ and $b$ of~\eqref{eq:ab}.
+\item The table holds for the Coulomb and the relativistic kernels. Only the five functions $k_1,\dots,k_5$ change.
+\end{itemize}
+
+\paragraph{The fields $\mathbf{V}$ and $\mathbf{W}$.} The paper~\cite{gamba2026coulomb} and the code use two combinations of red and blue,
+\[
+\mathbf{V}=\nabla_SY-(l+1)\,Y\be,\qquad \mathbf{W}=\nabla_SY+l\,Y\be .
+\]
+In this basis the Coulomb matrix is triangular for $r_p\ne r_q$ and diagonal for $r_p=r_q$, and the number of $\mathbf{X}$ is zero. For the relativistic kernel the five numbers are in general all nonzero.
+
+\paragraph{Checks.} The script \texttt{check\_table.py}, next to this note, compares the table with a direct integral over the whole sphere. It uses a kernel made up for the test, random harmonics of degrees $1$ to $7$ and random points $\be$. It then compares the table with the closed formulas of~\cite{gamba2026coulomb} for the Coulomb kernel, which are built from~\cite{corona2018boundary}, and with the function \texttt{layer} of \texttt{juttner/layers.py} for the relativistic kernel. The relative differences are below $10^{-11}$, $10^{-12}$ and $10^{-13}$, which is rounding.
 
 \section{The algorithm for the relativistic kernel}\label{sec:algorithm}
 
@@ -162,7 +239,7 @@ or a finite sum of such integrals. The vector fields $\mathbf{a}$ and $\mathbf{b
 \[
 \mathbf{b}\;\mapsto\;\int_{\Sph}\Phi(r_p\be,r_q\be')\,\mathbf{b}(\be')\dd\be'
 \]
-commutes with rotations. It therefore acts on the vector spherical harmonics of each degree, which replace the $Y_{l,m}$, through a small matrix of coefficients. The matrix depends on the degree and on the radii, but not on $m$. This is the vector analog of Theorem~\ref{thm:fh}, and it follows from Schur's lemma. The vector harmonics are those of~\cite{corona2018boundary}, and their use for the Landau equation comes from~\cite{gamba2026coulomb}. Each coefficient is an integral over the angle between $\be$ and $\be'$ only.
+commutes with rotations. It therefore acts on the vector spherical harmonics of each degree, which replace the $Y_{l,m}$, through a small matrix of coefficients (Theorem~\ref{thm:five}). The matrix depends on the degree and on the radii, but not on $m$. This is the vector analog of Theorem~\ref{thm:fh}, and it follows from Schur's lemma. The vector harmonics are those of~\cite{corona2018boundary}, and their use for the Landau equation comes from~\cite{gamba2026coulomb}. Each coefficient is an integral over the angle between $\be$ and $\be'$ only.
 
 We could also integrate over $\be$ first, since $\Phi(\bp,\bq)=\Phi(\bq,\bp)$.
 
@@ -193,6 +270,7 @@ $r_p$, $r_q$ & $2$ & Gauss, split at $r_p=r_q$ & one exact, one split at $r_p=r_
 \begin{thebibliography}{9}
 \bibitem{atkinson2012spherical} K.~Atkinson and W.~Han, \emph{Spherical Harmonics and Approximations on the Unit Sphere: An Introduction}, Lecture Notes in Mathematics 2044, Springer, 2012.
 \bibitem{corona2018boundary} E.~Corona and S.~Veerapaneni, \emph{Boundary integral equation analysis for suspension of spheres in Stokes flow}, Journal of Computational Physics 362 (2018), 327--345.
+\bibitem{freeden2009spherical} W.~Freeden and M.~Schreiner, \emph{Spherical Functions of Mathematical Geosciences: A Scalar, Vectorial, and Tensorial Setup}, Springer, 2009.
 \bibitem{gamba2026coulomb} I.~M.~Gamba, R.~J.~Gonz\'alez Hern\'andez and G.~Kosmacher, \emph{Solving the Coulomb Landau equation for long times with layer potentials}, manuscript in preparation, 2026.
 \bibitem{takahasi1974double} H.~Takahasi and M.~Mori, \emph{Double exponential formulas for numerical integration}, Publications of the Research Institute for Mathematical Sciences 9 (1974), 721--741.
 \end{thebibliography}
