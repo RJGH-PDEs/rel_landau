@@ -107,6 +107,10 @@ reduction for the relativistic kernel."*
 7. Freeden and Schreiner (2009), chs. 5 and 6 (vector and tensor Funk-Hecke formulas): is Theorem "The five numbers" of `notes/quadrature_lesson/lesson.tex` (the kernel on
    Y e, ∇_S Y, X as five integrals over c, for any kernel with the two symmetries) there, and under which number? Also Freeden, Gervens, Schreiner, *Constructive Approximation on the Sphere* (1998). Found
    through Aluie, arXiv:1808.03323, who uses "their generalization of the Funk-Hecke theorem to vectors and tensors". Until then, do not claim the table as new.
+   Search for open sources, 2026-12-26: Lemma 2.4 of Sun, Huang, Sun, arXiv:2605.05610 (read: secs. 2.4, 3) is the addition formula for ∇_S Y and X with P', P''; traced against the kernel it gives two of the
+   five integrals (checked by hand and numerically). Balandin, Math. Methods Appl. Sci. 44 (2021) 11124, doi:10.1002/mma.7475, "Funk-Hecke type relations ... vector spherical wave functions" (abstract only).
+   Kazantsev, Kardakov, J. Appl. Ind. Math. 13 (2019) 480, doi:10.1134/S1990478919030098: said to state vector Funk-Hecke formulas for a scalar kernel (search summary, not read). The full table: **not found**.
+   The Kaiserslautern repository (KLUEDO: theses of C. Mayer and T. Maier; Freeden, Gutting 2008) is limited to their campus for now.
 
 Theory to cite if needed: Strain, Guo, Comm. Math. Phys. 251 (2004) 263 (details); Strain, Wang, Quart. Appl. Math. 78 (2020) 107 (details); Henderson, Snelson, Tarfulea, Taskovic, arXiv:2505.12017 (read: introduction).
 
