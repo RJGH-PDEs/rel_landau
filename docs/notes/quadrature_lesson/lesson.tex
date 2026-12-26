@@ -219,9 +219,20 @@ Let $\mathbf{u}$ be the unit vector along $\nabla_SY(\be)$. Then $\bn=\cos\varph
 \[
 \mathbf{V}=\nabla_SY-(l+1)\,Y\be,\qquad \mathbf{W}=\nabla_SY+l\,Y\be .
 \]
-In this basis the Coulomb matrix is triangular for $r_p\ne r_q$ and diagonal for $r_p=r_q$, and the number of $\mathbf{X}$ is zero. For the relativistic kernel the five numbers are in general all nonzero.
+They are natural for the Laplace kernel $I/|\bp-\bq|$, which acts on each Cartesian component as a scalar kernel. The field $\mathbf{W}$ is the gradient of $r^lY$ at $r=1$, and $\mathbf{V}$ is the gradient of $r^{-l-1}Y$. The components of $\mathbf{W}$, $\mathbf{X}$ and $\mathbf{V}$ are therefore spherical harmonics of the single degrees $l-1$, $l$ and $l+1$, and Corollary~\ref{cor:coulomb} gives
+\[
+\mathbf{W}\to\lambda_{l-1}\mathbf{W},\qquad \mathbf{X}\to\lambda_l\,\mathbf{X},\qquad \mathbf{V}\to\lambda_{l+1}\mathbf{V} .
+\]
+The components of the radial field $Y\be$ mix the degrees $l-1$ and $l+1$, so red alone is not mapped to a multiple of itself. For $l=1$ and $Y=\be\cdot\bz$, for example, $\mathbf{W}=\bz$ is constant, while the $z$ component of $Y\be$ is $(\be\cdot\bz)^2$.
 
-\paragraph{Checks.} The script \texttt{check\_table.py}, next to this note, compares the table with a direct integral over the whole sphere. It uses a kernel made up for the test, random harmonics of degrees $1$ to $7$ and random points $\be$. It then compares the table with the closed formulas of~\cite{gamba2026coulomb} for the Coulomb kernel, which are built from~\cite{corona2018boundary}, and with the function \texttt{layer} of \texttt{juttner/layers.py} for the relativistic kernel. The relative differences are below $10^{-11}$, $10^{-12}$ and $10^{-13}$, which is rounding.
+\paragraph{Coulomb: Landau $=2\,$Laplace $-$ Stokes.} With $\mathbf{u}=\bp-\bq$,
+\[
+\frac{I}{|\mathbf{u}|}-\frac{\mathbf{u}\mathbf{u}^\top}{|\mathbf{u}|^3}
+=2\,\frac{I}{|\mathbf{u}|}-\Big(\frac{I}{|\mathbf{u}|}+\frac{\mathbf{u}\mathbf{u}^\top}{|\mathbf{u}|^3}\Big) .
+\]
+The first term is the Laplace kernel and the second is the Stokes kernel, up to constants. The idea of using this identity, with the closed formulas of~\cite{corona2018boundary} for both terms, is due to G.~Kosmacher. In the basis $\mathbf{V}$, $\mathbf{W}$, $\mathbf{X}$ the resulting matrix is triangular for $r_p\ne r_q$ and diagonal for $r_p=r_q$, and the number of $\mathbf{X}$ is zero~\cite{gamba2026coulomb}. For the relativistic kernel we have no such identity, and the five numbers are in general all nonzero.
+
+\paragraph{Checks.} The script \texttt{check\_table.py}, next to this note, compares the table with a direct integral over the whole sphere. It uses a kernel made up for the test, random harmonics of degrees $1$ to $7$ and random points $\be$. It then compares the table with closed formulas for three kernels: Coulomb~\cite{gamba2026coulomb}, Laplace (above), and the Stokes single layer on the sphere~\cite[Theorem~2]{corona2018boundary}. The last comparison is with the function \texttt{layer} of \texttt{juttner/layers.py}, for the relativistic kernel. All the relative differences are below $10^{-11}$, which is rounding.
 
 \section{The algorithm for the relativistic kernel}\label{sec:algorithm}
 

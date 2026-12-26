@@ -15,8 +15,8 @@ number on green: five one-dimensional integrals over c = e·e′. The table for 
 `quadrature_lesson/check_table.py` checks it (direct integral over the sphere, and `juttner/layers.py`). Names: red = radial Y e, blue = gradient ∇_S Y,
 green = X. V = blue − (l+1) red and W = blue + l red; in V, W the Coulomb matrix is triangular.
 
-**Start here:** read steps 1 to 3 of `coulomb_landau/paper/sections/quadrature.tex` together and recognize these pieces, beginning with step 2, where the
-identity Landau = 2 Laplace − Stokes gives the closed formulas.
+**Start here:** why V and W (written in the lesson note, not yet worked through). Rodrigo knows Landau = 2 Laplace − Stokes. The open question: put W for l = 1, the
+constant field z, into the Laplace kernel; what comes out? Then read steps 1 to 3 of `coulomb_landau/paper/sections/quadrature.tex` together and recognize the pieces.
 
 Of "Done when", the singularity and the kink are explained. Conservation against accuracy is still open.
 

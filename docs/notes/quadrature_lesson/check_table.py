@@ -3,7 +3,9 @@
 1. Against a direct integral over the whole sphere, for a made-up kernel with the two symmetries (not a symmetric matrix), random
    harmonics of degree l (all orders m) and random points e. It uses nothing from juttner/.
 2. Against the closed Coulomb formulas in V, W, X of the Coulomb paper (its appendix, eqs. SV, SW, SX, built from Corona and Veerapaneni 2018).
-3. Against juttner/layers.py for the relativistic kernel, after changing from (V, W) to (red, blue).
+3. Against the Laplace kernel I/|u| (one number each for V, W, X: the scalar numbers of degrees l + 1, l - 1, l) and, on the sphere, the
+   eigenvalues of the Stokes single layer in Theorem 2 of Corona and Veerapaneni.
+4. Against juttner/layers.py for the relativistic kernel, after changing from (V, W) to (red, blue).
 
 Run from any folder: python3 docs/notes/quadrature_lesson/check_table.py"""
 import sys
@@ -91,6 +93,24 @@ def coulomb():
     return worst
 
 
+def laplace_stokes():
+    """Largest relative errors of the table for the Laplace kernel (several radii) and for the Stokes single layer (r_p = r_q = 1,
+    singular at s_ = 0 like s_^(-1/2), so the rule is cut closer to 0 than the default: with T = 3.2 the error is 4e-8)."""
+    c, w = leg.leggauss(200); s = np.sqrt(1 - c * c); lap = sto = 0
+    s_, ws = tanh_sinh(241, T=3.6); cs, ss = 1 - s_, np.sqrt(s_ * (2 - s_))
+
+    def stokes(u, e, ep, v):
+        y = e - ep; d = np.sqrt(2 * s_); return (dot(u, v) / d + dot(u, y) * dot(y, v) / d**3) / (8 * np.pi)
+    for l in range(1, 8):
+        for rp, rq in ((.5, 1.), (1., .6), (1.3, 1.), (.7, 1.)):
+            lam = lambda k: 4 * np.pi / (2 * k + 1) * min(rp, rq)**k / max(rp, rq)**(k + 1)
+            M = table(lambda u, e, ep, v: dot(u, v) / np.sqrt(rp**2 + rq**2 - 2 * rp * rq * dot(e, ep)), l, c, s, w)
+            R = from_vw(l, lam(l + 1), 0, 0, lam(l - 1), lam(l)); lap = max(lap, abs(M - R).max() / abs(R).max())
+        R = from_vw(l, l / ((2 * l + 1) * (2 * l + 3)), 0, 0, (l + 1) / ((2 * l + 1) * (2 * l - 1)), 1 / (2 * l + 1))
+        sto = max(sto, abs(table(stokes, l, cs, ss, ws) - R).max() / abs(R).max())
+    return lap, sto
+
+
 def solver():
     """Largest relative error of the table against juttner/layers.py."""
     s_, w = tanh_sinh(241); worst = 0
@@ -106,4 +126,5 @@ def solver():
 if __name__ == '__main__':
     print('made-up kernel, integral over the sphere: %.1e' % direct(np.random.default_rng(0)))
     print('Coulomb kernel, closed formulas:          %.1e' % coulomb())
+    print('Laplace kernel, Stokes on the sphere:     %.1e, %.1e' % laplace_stokes())
     print('relativistic kernel, juttner/layers.py:   %.1e' % solver())
