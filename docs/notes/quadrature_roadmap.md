@@ -10,11 +10,21 @@ at equal radii, where the radial integral is split.
 four steps: the sphere of e′ down to one angle, the angle numerically, the sphere of e exactly, the radii split at the kink. The quadrature section of the
 Jüttner note follows the same steps.
 
-**Next: section 2, the matrix kernel.** The sentences to understand are in Step 1 of the lesson note: "acts on the vector spherical harmonics of each degree
-through a small matrix of coefficients", which depends on the degree and the radii but not on m. Start here:
-1. A vector field gives an arrow at each point e of the sphere. The first one built from Y is Y(e) e, pointing outward.
-2. Open question: from the function Y, what is a natural arrow along the surface? And a second one, perpendicular to it?
-3. Then: V, W and X as combinations of these three, why X does not mix with V and W, and the small matrix. Add it to the lesson note.
+**Section 2, the matrix kernel: in progress, not done.** The sentences to understand are in Step 1 of the lesson note: "acts on the vector spherical harmonics
+of each degree through a small matrix of coefficients", which depends on the degree and the radii but not on m.
+
+Clear so far: one Y gives three vector fields, red Y e, blue ∇_S Y and green e × ∇_S Y (pictures: `quadrature_lesson/fields_slice.png`, `fields_three.png`,
+each with its script). Real names: radial (red), gradient (blue), surface curl or X (green). For l = 0 only e survives, and the kernel gives c e. Rotations keep the
+output within the three fields of the same Y, and mirrors keep X apart. The unit that replaces "Y with its number λ_l" is the pair (radial, gradient) with a 2×2
+matrix, plus X with one number. All this is in the lesson note, section "Vector fields".
+
+**Start here: why red goes in and red + blue comes out.** Rodrigo is starting to see it and wants to come back to it.
+1. The two-point version: at e = (1,0,0), the red vectors of the neighbours 45° north and south add up to (0,0,1), which is blue there. This one helped.
+2. The simple kernel k(c) I, c = e·e′, on the red field of Y = e·z. Splitting e′ = cos α e + sin α n(φ) gives four terms; the two with a single n vanish
+   over φ. Result: a (e·z) e + b (z − (z·e) e) = a red + b blue, with a = 2π ∫ k c² dc and b = π ∫ k (1 − c²) dc. The four terms at once were too much:
+   go slower.
+3. Then blue in, and green in (the mirror argument: green does not mix with the other two), so 5 numbers per degree and pair of radii.
+4. Only then V and W, which are combinations of red and blue, and X, which is green.
 
 Of "Done when", the singularity and the kink are explained. Conservation against accuracy is still open.
 

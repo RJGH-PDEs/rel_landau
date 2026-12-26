@@ -1,6 +1,7 @@
 \documentclass[11pt]{article}
 \usepackage[margin=1in]{geometry}
 \usepackage{amsmath, amssymb, amsthm, mathtools}
+\usepackage{graphicx}
 \usepackage{hyperref}
 
 \newcommand{\bp}{\mathbf{p}}
@@ -89,6 +90,61 @@ For $r_p\ne r_q$ we insert the Laplace (multipole) expansion $1/|\bp-\bq|=\sum_{
 \paragraph{The spectrum.} For fixed radii, \eqref{eq:fh} is the spectral decomposition of an integral operator on $L^2(\Sph)$. The operator commutes with rotations, its eigenfunctions are the $Y_{l,m}$, and its eigenvalues are the $\lambda_l$. It is compact, so $\lambda_l\to0$ as $l\to\infty$, and it is self-adjoint when $K$ is real. This is the analog on the sphere of convolutions on the circle, which the Fourier modes diagonalize. Only the angles are diagonalized. For each $l$ an integral over $r_q$ with kernel $\lambda_l(r_p,r_q)$ remains.
 
 \paragraph{The role of $m$.} The order $m$ is unchanged and $\lambda_l$ does not depend on it, so each $\lambda_l$ has at least $2l+1$ eigenfunctions. The reason is that $m$ refers to the axis $\bz$, which the kernel does not know. The collision operator is quadratic, so three harmonics meet (the test function, $f(\bp)$ and $f(\bq)$). By the same symmetry its tensor is a product $A\cdot G$. The factor $A$ depends on the degrees and the radial indices, and $G$ is the integral of three spherical harmonics. The code therefore computes the tensor for $m=0$ only and obtains the other orders from $G$ (\texttt{juttner/full.py}).
+
+\section{Vector fields: three building blocks for each harmonic}\label{sec:vector}
+
+\emph{In progress.} The computation of the numbers $a$ and $b$ at the end of this section is still to be worked through.
+
+\paragraph{Why vectors.} The Landau kernel $\Phi(\bp,\bq)$ is a $3\times3$ matrix, so it acts on a vector field $\mathbf{b}$. For fixed radii the integral over the direction $\be'$ defines the operator
+\begin{equation}\label{eq:L}
+\mathcal{L}[\mathbf{b}](\be)=\int_{\Sph}\Phi(r_p\be,r_q\be')\,\mathbf{b}(\be')\dd\be' .
+\end{equation}
+In the scalar case we expand a function in the $Y_{l,m}$. Here we need building blocks for vector fields on the sphere.
+
+\paragraph{The three fields.} A vector at $\be$ has one component along $\be$ and two along the surface. Each spherical harmonic $Y$ gives one field for each,
+\[
+Y\be\ \text{(radial)},\qquad \nabla_SY\ \text{(gradient)},\qquad \mathbf{X}=\be\times\nabla_SY\ \text{(surface curl)},
+\]
+where $\nabla_S$ is the gradient along the surface. It points in the direction in which $Y$ increases fastest. The three fields are perpendicular to each other at every point. Taken over all $l$ and $m$, they are the vector spherical harmonics, and every square integrable vector field on the sphere is a sum of them. For $l=0$ the harmonic is constant, so only the radial field is not zero.
+
+\paragraph{Example.} Take $Y=\be\cdot\bz$. The gradient is the part of $\bz$ along the surface, $\nabla_SY=\bz-(\bz\cdot\be)\be$, which is the vector $\bz_\perp$ of the case $l=1$. The radial and gradient fields add up to the constant field $\bz$ (Figure~\ref{fig:slice}). Figure~\ref{fig:three} shows the three fields for other harmonics.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.5\textwidth]{fields_slice.png}
+\caption{Slice of the sphere through the poles, for $Y=\be\cdot\bz$. Red is the radial field $Y\be$, which points inward where $Y<0$. Blue is the gradient $\nabla_SY$. The field $\mathbf{X}$ is perpendicular to the page. At every point the red and blue vectors add up to $\bz$.}
+\label{fig:slice}
+\end{figure}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.72\textwidth]{fields_three.png}
+\caption{The three fields for three harmonics (rows), up to normalization. The surface color is $Y$, orange where positive and purple where negative. Red is the radial field $Y\be$, blue is the gradient $\nabla_SY$, and green is $\mathbf{X}=\be\times\nabla_SY$. The gradient climbs from purple to orange. The field $\mathbf{X}$ follows the lines of constant $Y$.}
+\label{fig:three}
+\end{figure}
+
+\paragraph{What the kernel does to them.} Since $\mathcal{L}$ is linear, we study its action on each field separately. Two symmetries decide which fields can appear in the output.
+\begin{itemize}
+\item \textbf{Rotations.} By~\eqref{eq:rotation} and Schur's lemma, the output contains only the three fields of the same $Y$. This leaves at most a $3\times3$ matrix of numbers for each degree $l$. It depends on the radii and not on $m$. An operator without this symmetry could mix all degrees and orders.
+\item \textbf{Mirrors.} The kernel also satisfies $\Phi(-\bp,-\bq)=\Phi(\bp,\bq)$. The field $\mathbf{X}$ has the opposite parity to the other two, so it does not mix with them.
+\end{itemize}
+For $l\ge1$ this leaves
+\[
+\text{radial}\to\text{radial}+\text{gradient},\qquad
+\text{gradient}\to\text{radial}+\text{gradient},\qquad
+\mathbf{X}\to\mathbf{X},
+\]
+with a number in front of each field on the right. These are five numbers. In the scalar case $Y$ is an eigenfunction. Here $\mathbf{X}$ keeps this role, and the pair (radial, gradient) is mapped to itself by a $2\times2$ matrix. For $l=0$ the output is a number times $\be$.
+
+\paragraph{Why the radial field does not stay radial.} The output at $\be$ is a weighted sum of the vectors at all other points $\be'$, where the radial direction is different. Take $Y=\be\cdot\bz$ and $\be=(1,0,0)$ on the equator. At the two points $45^\circ$ north and south of $\be$ on the same meridian, the radial field is $(\tfrac12,0,\tfrac12)$ and $(-\tfrac12,0,\tfrac12)$. A kernel that is a multiple of the identity and depends only on $\be\cdot\be'$ gives them equal weights. Their sum is $(0,0,1)$, which is tangent to the sphere at $\be$ and points along $\nabla_SY$.
+
+\paragraph{To be worked through.} For the simple kernel $k(\be\cdot\be')\,I$, where $k$ is an integrable function and $I$ the identity matrix, and for $Y=\be\cdot\bz$,
+\[
+\mathcal{L}[Y\be]=a\,Y\be+b\,\nabla_SY,\qquad
+a=2\pi\int_{-1}^1k(c)\,c^2\dd c,\qquad
+b=\pi\int_{-1}^1k(c)\,(1-c^2)\dd c .
+\]
+The two-dimensional integral becomes two one-dimensional integrals, as in Theorem~\ref{thm:fh}. The derivation splits $\be'$ along $\be$ and across it, as in the case $l=1$.
 
 \section{The algorithm for the relativistic kernel}\label{sec:algorithm}
 
