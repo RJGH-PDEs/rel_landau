@@ -131,7 +131,7 @@ Because the mass matrix is the identity, the invariants are fixed by five coeffi
 
 The equilibrium $w$ is a trial function, up to a constant. It satisfies $Q(w,w)=0$, since $\nabla\log w=-\bp/(\theta\gamma)$ and $\Phi\bu=0$. It is therefore an exact steady state of the scheme.
 
-\section{Rotational structure}
+\section{Rotational structure}\label{sec:rot}
 
 The kernel satisfies $\Phi(R\bp,R\bq)=R\,\Phi(\bp,\bq)R^{\top}$ for every orthogonal matrix $R$. The weight is radial, and the radial factor of $\phi_{klm}$ depends only on $(k,l)$. As for the Boltzmann operator~\cite{hanke2023,hiemstra2026wigner}, the tensor then factorizes. With $i=(k_i,l_i,m_i)$, and likewise for $s$ and $j$,
 \[
@@ -143,11 +143,11 @@ The factor $G$ contains the integrals of three real spherical harmonics (Gaunt c
 
 Each entry of $Q_{isj}$ is an integral over the six components of $\bp$ and $\bq$. The kernel is singular at $\bp=\bq$, where it grows like $1/|\bp-\bq|$. This singularity is integrable. We do not subtract or regularize it. We choose variables that place it at the end point of a one-dimensional integral.
 
-The method follows the quadrature for the Coulomb kernel in~\cite{gamba2026coulomb}. The reduction by vector spherical harmonics and the split of the radial integral at equal radii come from there. For the Coulomb kernel, the coefficients that result from the integral over the direction of $\bq$ are known in closed form. We have no such formulas for the relativistic kernel, so we compute these coefficients numerically, as one-dimensional integrals.
+We write $\bp=r_p\mathbf{e}$ and $\bq=r_q\mathbf{e}'$, where $r_p=|\bp|$ and $r_q=|\bq|$ are the radii and $\mathbf{e},\mathbf{e}'$ are unit vectors. We integrate first over $\mathbf{e}'$, then over $\mathbf{e}$, and last over the radii. The method follows the quadrature for the Coulomb kernel in~\cite{gamba2026coulomb}. The reduction by vector spherical harmonics and the split of the radial integral at equal radii come from there. The main difference is Step~2. The radial variables of Step~4 also differ. For Coulomb, with a Gaussian weight, polar coordinates in $(r_p,r_q)$ make one of the two radial integrals exact.
 
-\paragraph{From six integrals to three.} Let $r_p=|\bp|$ and $r_q=|\bq|$ be the two radii. For fixed radii, the integral against $\Phi$ over the direction of $\bq$ commutes with rotations. It therefore acts on vector spherical harmonics~\cite{CoronaVeerapaneni2018} through a few scalar coefficients for each degree. All angular integrals are then exact except one, which gives these coefficients. Its variable is $\sigma=1-\cos\alpha\in[0,2]$, where $\alpha$ is the angle between $\bp$ and $\bq$. What remains is an integral over $r_p$, $r_q$ and $\sigma$.
+\paragraph{Step 1. The first sphere, from two dimensions to one.} We fix $\bp$ and $r_q$. Written in Cartesian components, the integrand of $Q_{isj}$ is then a sum of terms in which $\Phi$ acts on a vector field in $\mathbf{e}'$ with polynomial components. These fields are products of basis functions and gradients evaluated at $\bq$. The map that integrates $\Phi$ against such a field over $\mathbf{e}'$ commutes with rotations. By Schur's lemma it acts on the vector spherical harmonics~\cite{CoronaVeerapaneni2018} of each degree through a few scalar coefficients. They depend on the degree and on the radii, but not on the order $m$. Each coefficient is a one-dimensional integral over $\sigma=1-\cos\alpha\in[0,2]$, where $\alpha$ is the angle between $\bp$ and $\bq$.
 
-\paragraph{The singularity.} In these variables
+\paragraph{Step 2. The angle, numerically.} For the Coulomb kernel these coefficients are known in closed form. We have no such formulas for the relativistic kernel, so we compute them numerically. In these variables
 \begin{equation}\label{eq:dist}
 |\bp-\bq|^2=(r_p-r_q)^2+2\,r_pr_q\,\sigma .
 \end{equation}
@@ -157,16 +157,20 @@ The integrand grows like $\sigma^{-1/2}$ as $\sigma\to0$ if $r_p=r_q$, and it ha
 \]
 with $|\bp-\bq|^2$ from~\eqref{eq:dist}. Then nothing cancels as $\bp\to\bq$.
 
-\paragraph{The radial integrals.} The integral over $\sigma$ removes the singularity but leaves a kink at $r_p=r_q$. The simplest example is
+\paragraph{Step 3. The second sphere, exactly.} The kernel no longer appears in the angles. For fixed radii, what remains is the integral of a polynomial over $\mathbf{e}$. A quadrature rule on the sphere with enough nodes computes it exactly.
+
+\paragraph{Step 4. The radii, split at a kink.} The integral over $\sigma$ removes the singularity but leaves a kink at $r_p=r_q$. The simplest example is
 \[
 \int_0^2\frac{\dd\sigma}{|\bp-\bq|}=\frac{2}{\max(r_p,r_q)} .
 \]
-This function is continuous, but its slope jumps at $r_p=r_q$. A Gauss rule converges slowly across a kink, so we split the integral over $r_q$ there. Let $x_p$ and $x_q$ be the values of $x$ at $r_p$ and $r_q$. We use three Gauss rules.
+This function is continuous, but its slope jumps at $r_p=r_q$. A Gauss rule converges slowly across a kink, so for each $r_p$ we split the integral over $r_q$ there. Let $x_p$ and $x_q$ be the values of $x$ at $r_p$ and $r_q$. We use three Gauss rules.
 \begin{itemize}
 \item For $x_p\in(0,\infty)$, we use the Gauss--Laguerre rule with weight $x_p^{1/2}e^{-x_p}$. This weight is part of the measure $\mu_0$, and the other factors of $\mu_0$ are smooth.
 \item For $x_q\in(0,x_p)$, we set $x_q=x_p\eta^2$ and use the Gauss--Legendre rule in the new variable $\eta\in(0,1)$. The square makes $r_q$ a smooth function of $\eta$ at $0$.
 \item For $x_q\in(x_p,\infty)$, we use the Gauss--Laguerre rule in $x_q-x_p$.
 \end{itemize}
+
+\paragraph{The role of the symmetry.} Only the integrals over $\sigma$, $r_p$ and $r_q$ carry a quadrature error. These three numbers do not change when $\bp$ and $\bq$ are rotated together, and they determine the pair $(\bp,\bq)$ up to such a rotation. The rotations form a three-dimensional group, which accounts for the other three dimensions. The symmetry is thus used twice. By the factorization of Section~\ref{sec:rot} it reduces the number of entries to compute, and here it reduces the integral in each entry from six dimensions to three.
 
 \paragraph{Conservation and accuracy.} The integrand of~\eqref{eq:weak} vanishes at every pair $(\bp,\bq)$ when $\phi$ is $1$, a component of $\bp$ or $\gamma$. Conservation therefore holds for any number of nodes, up to rounding. For the same reason, it does not measure the accuracy of the quadrature, which has to be checked separately.
 
