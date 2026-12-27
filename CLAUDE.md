@@ -38,7 +38,7 @@ and the first draft of session 5, `paper/main.tex`).
   after committing a change to the note, `push` sends it when Rodrigo asks; it stops if Overleaf has edits, and then `pull` merges them here. Do not discard a `pull`
   without telling him: the next `push` would overwrite those edits.
   `docs/notes/juttner_species/species.tex`: several species. `docs/history/juttner_proposal.md`: historical.
-  `docs/notes/quadrature_roadmap.md`: Rodrigo's reading plan for the quadrature, Coulomb first, with checkboxes.
+  `docs/notes/quadrature_roadmap.md`: Rodrigo's plan to learn the quadrature, piece by piece, from the scratch note (`quadrature_lesson/lesson.tex`) to the little note, with checkboxes.
   `docs/notes/unified_limits.md`: parked idea for the thesis (θ → 0 is Coulomb Landau, θ → ∞ massless Landau).
 
 ## The solver
