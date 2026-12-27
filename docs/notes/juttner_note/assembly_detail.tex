@@ -1,0 +1,28 @@
+% Parked on 2026-12-26: the detailed version of the end of Step 1 of note.tex (Section "Quadrature"), too long for the short note for now.
+% To bring it back: put the first block in place of the paragraph "We apply the proposition to the two integrals", and the second as the text of Step 3.
+% Checked against the solver by experiments/juttner_table/assembly.py (differences below 1e-14). Not a standalone document; not sent to Overleaf.
+
+% ---- end of Step 1
+We now apply the proposition to the two integrals. We write $\phi_i=\xi_i(r)Y_i$ and $\psi_j=\chi_j(r)Y_j$, where $\xi_i$ and $\chi_j$ are the radial factors and $Y_i$ is the spherical harmonic of degree $l_i$ and order $m_i$. In $J^p$ the field is a gradient,
+\[
+\nabla\psi_j(\bq)=\chi_j'\,Y_j\mathbf{e}'+\frac{\chi_j}{r_q}\,\nabla_SY_j .
+\]
+It contains a single harmonic, so the proposition applies with $\nu=l_j$. With the same formula for $\nabla\phi_i(\bp)$, we obtain
+\begin{equation}\label{eq:Jp}
+J^p_{isj}=\int_0^\infty\!\!\int_0^\infty\chi_s\Big[\xi_i'\Big(a_1\chi_j'+a_2\frac{\chi_j}{r_q}\Big)I_0+\frac{\xi_i}{r_p}\Big(a_3\chi_j'+a_4\frac{\chi_j}{r_q}\Big)I_1\Big]r_p^2\,r_q^2\dd r_q\dd r_p .
+\end{equation}
+Here $\xi_i$ and $\chi_s$ are evaluated at $r_p$, and $\chi_j$ at $r_q$. The angles remain only in the two numbers
+\[
+I_0=\int_{S^2}Y_iY_sY_j\dd\mathbf{e},\qquad
+I_1=\int_{S^2}Y_s\,\nabla_SY_i\cdot\nabla_SY_j\dd\mathbf{e} .
+\]
+
+In $J^q$ both gradients are evaluated at $\bq$. Let $\mathbf{e}_1,\mathbf{e}_2,\mathbf{e}_3$ be the Cartesian unit vectors. Then
+\[
+\nabla\phi_i(\bq)\cdot\Phi\,\nabla\psi_j(\bq)=\sum_{a=1}^3\mathbf{e}_a\cdot\Phi\,\mathbf{b}_a,\qquad
+\mathbf{b}_a=(\partial_a\phi_i)(\bq)\,\nabla\psi_j(\bq) .
+\]
+Each $\mathbf{b}_a$ is a sum of the three fields over several degrees $\nu$. The fields of different harmonics are orthogonal on the sphere, and so are the three fields of one harmonic. The coefficients are therefore integrals of $\mathbf{b}_a$ against each field. We apply the proposition to each term, take the component along $\mathbf{e}_a$, multiply by $\psi_s(\bp)$ and integrate over $\mathbf{e}$. Few degrees survive this last integral. The Cartesian components of $\mathbf{X}$ are spherical harmonics of degree $\nu$, and those of $Y\mathbf{e}$ and $\nabla_SY$ are sums of harmonics of degrees $\nu\pm1$. Since $\psi_s$ has degree $l_s$, only $\nu=l_s\pm1$ contributes for $Y\mathbf{e}$ and $\nabla_SY$, and only $\nu=l_s$ for $\mathbf{X}$. The result has the form of~\eqref{eq:Jp} with more terms, and all five numbers enter.
+
+% ---- text of Step 3
+The kernel no longer appears in the angles. What remains are $I_0$, $I_1$, the coefficients of $\mathbf{b}_a$ and the last integral over $\mathbf{e}$ in $J^q$. They are integrals over the sphere of polynomials of degree at most $3\,l_{\max}+4$, and they do not depend on the radii. We use Gauss--Legendre nodes in the cosine of the polar angle and equally spaced nodes in the azimuth. With enough nodes this rule is exact.

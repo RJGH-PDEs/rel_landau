@@ -145,7 +145,14 @@ Each entry of $Q_{isj}$ is an integral over the six components of $\bp$ and $\bq
 
 We write $\bp=r_p\mathbf{e}$ and $\bq=r_q\mathbf{e}'$, where $r_p=|\bp|$ and $r_q=|\bq|$ are the radii and $\mathbf{e},\mathbf{e}'$ are unit vectors. We integrate first over $\mathbf{e}'$, then over $\mathbf{e}$, and last over the radii. The method follows the quadrature for the Coulomb kernel in~\cite{gamba2026coulomb}. The reduction by vector spherical harmonics and the split of the radial integral at equal radii come from there. The main difference is Step~2. The radial variables of Step~4 also differ. For Coulomb, with a Gaussian weight, polar coordinates in $(r_p,r_q)$ make one of the two radial integrals exact.
 
-\paragraph{Step 1. The first sphere, from two dimensions to one.} We fix $\bp$ and $r_q$. Written in Cartesian components, the integrand of $Q_{isj}$ is then a sum of terms in which $\Phi$ acts on a vector field $\mathbf{b}(\mathbf{e}')$ with polynomial components. These fields are products of basis functions and gradients evaluated at $\bq$. We therefore need the operator
+\paragraph{The two integrals.} Since $\Phi(\bp,\bq)=\Phi(\bq,\bp)$, we can exchange $\bp$ and $\bq$ in the terms of $Q_{isj}$ that contain $\nabla\psi_s(\bp)$. This gives $Q_{isj}=\frac12(T_{isj}+T_{ijs})$ with $T_{isj}=J^p_{isj}-J^q_{isj}$ and
+\[
+J^p_{isj}=\iint\psi_s(\bp)\,\nabla\phi_i(\bp)\cdot\Phi\,\nabla\psi_j(\bq)\dd\bp\dd\bq,\qquad
+J^q_{isj}=\iint\psi_s(\bp)\,\nabla\phi_i(\bq)\cdot\Phi\,\nabla\psi_j(\bq)\dd\bp\dd\bq .
+\]
+They differ only in the point at which $\nabla\phi_i$ is evaluated.
+
+\paragraph{Step 1. The first sphere, from two dimensions to one.} We fix $\bp$ and $r_q$. In both integrals $\Phi$ then acts on vector fields $\mathbf{b}(\mathbf{e}')$ with polynomial components. We therefore need the operator
 \[
 \mathcal{L}[\mathbf{b}](\mathbf{e})=\int_{S^2}\Phi(r_p\mathbf{e},r_q\mathbf{e}')\,\mathbf{b}(\mathbf{e}')\dd\mathbf{e}' ,
 \]
@@ -178,6 +185,8 @@ For $\nu=0$ only $Y\mathbf{e}$ is nonzero, and $\mathcal{L}[Y\mathbf{e}]=a_1\,Y\
 
 The proof is in Appendix~\ref{app:five}. \textbf{[Reference to be confirmed.]} The five numbers depend on the degree $\nu$ and on the radii. They are the same for all $2\nu+1$ harmonics of that degree, so they do not depend on the order $m$. The first one is the scalar formula with the kernel $\kappa_1$.
 
+We apply the proposition to the two integrals. In $J^p$ we take $\mathbf{b}=\nabla\psi_j$, which contains a single harmonic, so one degree is enough. In $J^q$ we take $\mathbf{b}=(\partial_a\phi_i)\,\nabla\psi_j$ for each Cartesian direction $a=1,2,3$. This is a product, so we first expand it in the three fields, and only a few degrees contribute to the result. In both cases the angles of $\bq$ are now integrated, and the kernel enters only through the five numbers.
+
 \paragraph{Step 2. The angle, numerically.} It remains to compute $a_1,\dots,a_5$. For the Coulomb kernel they are known in closed form~\cite{gamba2026coulomb}. We have no such formulas for the relativistic kernel, so we compute the integrals over $z$ numerically. In this variable
 \begin{equation}\label{eq:dist}
 |\bp-\bq|^2=(r_p-r_q)^2+2\,r_pr_q\,(1-z) .
@@ -188,7 +197,7 @@ The integrands grow at most like $(1-z)^{-1/2}$ as $z\to1$ if $r_p=r_q$, and the
 \]
 with $|\bp-\bq|^2$ from~\eqref{eq:dist}. Then nothing cancels as $\bp\to\bq$.
 
-\paragraph{Step 3. The second sphere, exactly.} The kernel no longer appears in the angles. For fixed radii, what remains is the integral of a polynomial over $\mathbf{e}$. A quadrature rule on the sphere with enough nodes computes it exactly.
+\paragraph{Step 3. The second sphere, exactly.} The kernel no longer appears in the angles. What remains are integrals over the sphere of polynomials of degree at most $3\,l_{\max}+4$, and they do not depend on the radii. We use Gauss--Legendre nodes in the cosine of the polar angle and equally spaced nodes in the azimuth. With enough nodes this rule is exact.
 
 \paragraph{Step 4. The radii, split at a kink.} The integral over $z$ removes the singularity but leaves a kink at $r_p=r_q$. The simplest example is
 \[
