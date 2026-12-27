@@ -133,7 +133,7 @@ The equilibrium $w$ is a trial function, up to a constant. It satisfies $Q(w,w)=
 
 \section{Rotational structure}\label{sec:rot}
 
-The kernel satisfies $\Phi(R\bp,R\bq)=R\,\Phi(\bp,\bq)R^{\top}$ for every orthogonal matrix $R$. The weight is radial, and the radial factor of $\phi_{klm}$ depends only on $(k,l)$. As for the Boltzmann operator~\cite{hanke2023,hiemstra2026wigner}, the tensor then factorizes. With $i=(k_i,l_i,m_i)$, and likewise for $s$ and $j$,
+The kernel satisfies $\Phi(R\bp,R\bq)=R\,\Phi(\bp,\bq)R^{\top}$ for every orthogonal matrix $R$. The weight is radial, and the radial factor of $\phi_{klm}$ depends only on $(k,l)$. As for the Boltzmann operator~\cite{hanke2023,hiemstra2026wigner}, the tensor then factorizes by Schur's lemma. With $i=(k_i,l_i,m_i)$, and likewise for $s$ and $j$,
 \[
 Q_{isj}=A^{l_il_sl_j}_{k_ik_sk_j}\,G_{(l_im_i),(l_sm_s),(l_jm_j)} .
 \]
@@ -145,13 +145,44 @@ Each entry of $Q_{isj}$ is an integral over the six components of $\bp$ and $\bq
 
 We write $\bp=r_p\mathbf{e}$ and $\bq=r_q\mathbf{e}'$, where $r_p=|\bp|$ and $r_q=|\bq|$ are the radii and $\mathbf{e},\mathbf{e}'$ are unit vectors. We integrate first over $\mathbf{e}'$, then over $\mathbf{e}$, and last over the radii. The method follows the quadrature for the Coulomb kernel in~\cite{gamba2026coulomb}. The reduction by vector spherical harmonics and the split of the radial integral at equal radii come from there. The main difference is Step~2. The radial variables of Step~4 also differ. For Coulomb, with a Gaussian weight, polar coordinates in $(r_p,r_q)$ make one of the two radial integrals exact.
 
-\paragraph{Step 1. The first sphere, from two dimensions to one.} We fix $\bp$ and $r_q$. Written in Cartesian components, the integrand of $Q_{isj}$ is then a sum of terms in which $\Phi$ acts on a vector field in $\mathbf{e}'$ with polynomial components. These fields are products of basis functions and gradients evaluated at $\bq$. The map that integrates $\Phi$ against such a field over $\mathbf{e}'$ commutes with rotations. By Schur's lemma it acts on the vector spherical harmonics~\cite{CoronaVeerapaneni2018} of each degree through a few scalar coefficients. They depend on the degree and on the radii, but not on the order $m$. Each coefficient is a one-dimensional integral over $\sigma=1-\cos\alpha\in[0,2]$, where $\alpha$ is the angle between $\bp$ and $\bq$.
+\paragraph{Step 1. The first sphere, from two dimensions to one.} We fix $\bp$ and $r_q$. Written in Cartesian components, the integrand of $Q_{isj}$ is then a sum of terms in which $\Phi$ acts on a vector field $\mathbf{b}(\mathbf{e}')$ with polynomial components. These fields are products of basis functions and gradients evaluated at $\bq$. We therefore need the operator
+\[
+\mathcal{L}[\mathbf{b}](\mathbf{e})=\int_{S^2}\Phi(r_p\mathbf{e},r_q\mathbf{e}')\,\mathbf{b}(\mathbf{e}')\dd\mathbf{e}' ,
+\]
+where $S^2$ is the unit sphere. For a scalar kernel that depends only on $\mathbf{e}\cdot\mathbf{e}'$, the Funk--Hecke formula~\cite{atkinson2012spherical} says that each spherical harmonic is multiplied by a number, which is a one-dimensional integral. We use the analog for vector fields. Let $Y$ be a spherical harmonic of degree $\nu$, and let $\nabla_SY$ be its gradient along the sphere. The vector spherical harmonics are the three fields
+\[
+Y\mathbf{e},\qquad \nabla_SY,\qquad \mathbf{X}=\mathbf{e}\times\nabla_SY .
+\]
+Every vector field on the sphere with polynomial components is a finite sum of them.
 
-\paragraph{Step 2. The angle, numerically.} For the Coulomb kernel these coefficients are known in closed form. We have no such formulas for the relativistic kernel, so we compute them numerically. In these variables
+The operator $\mathcal{L}$ commutes with rotations. By Schur's lemma, which also gives the factorization of Section~\ref{sec:rot}, it maps the three fields of $Y$ to combinations of the same three fields. The coefficients follow from the components of $\Phi$ along suitable directions. Let $\alpha\in(0,\pi)$ be the angle between $\mathbf{e}$ and $\mathbf{e}'$. Let $\mathbf{n}$ be the unit vector tangent to the sphere at $\mathbf{e}$ that points toward $\mathbf{e}'$, so that $\mathbf{e}'=\cos\alpha\,\mathbf{e}+\sin\alpha\,\mathbf{n}$. Let $\mathbf{t}=\cos\alpha\,\mathbf{n}-\sin\alpha\,\mathbf{e}$ be the same direction at $\mathbf{e}'$, and let $\mathbf{h}=\mathbf{e}\times\mathbf{n}$. We define
+\[
+\kappa_1=\mathbf{e}\cdot\Phi\mathbf{e}',\qquad \kappa_2=\mathbf{e}\cdot\Phi\mathbf{t},\qquad \kappa_3=\mathbf{n}\cdot\Phi\mathbf{e}',\qquad \kappa_4=\mathbf{n}\cdot\Phi\mathbf{t},\qquad \kappa_5=\mathbf{h}\cdot\Phi\mathbf{h} .
+\]
+By the symmetry of the kernel, they depend only on $r_p$, $r_q$ and $z=\cos\alpha$, the height of $\mathbf{e}'$ when $\mathbf{e}$ is the north pole.
+
+\begin{prop}[Funk--Hecke formula for vector fields]\label{prop:five}
+Let $\Phi(R\bp,R\bq)=R\,\Phi(\bp,\bq)R^{\top}$ for every orthogonal matrix $R$, and let $\kappa_1,\dots,\kappa_5$ be integrable in $z$ on $[-1,1]$. Let $Y$ be a spherical harmonic of degree $\nu\ge1$ and any order $m$. Let $P$ be the Legendre polynomial of degree $\nu$, $N=\nu(\nu+1)$ and $g=z\,P'-(1-z^2)P''$. Then
+\begin{align*}
+\mathcal{L}[Y\mathbf{e}]&=a_1\,Y\mathbf{e}+a_3\,\nabla_SY, &
+a_1&=2\pi\int_{-1}^1\kappa_1P\dd z, &
+a_3&=\frac{2\pi}{N}\int_{-1}^1\kappa_3\sin\alpha\,P'\dd z,\\
+\mathcal{L}[\nabla_SY]&=a_2\,Y\mathbf{e}+a_4\,\nabla_SY, &
+a_2&=-2\pi\int_{-1}^1\kappa_2\sin\alpha\,P'\dd z, &
+a_4&=\frac{2\pi}{N}\int_{-1}^1(\kappa_4\,g+\kappa_5P')\dd z,\\
+\mathcal{L}[\mathbf{X}]&=a_5\,\mathbf{X}, &
+a_5&=\frac{2\pi}{N}\int_{-1}^1(\kappa_5\,g+\kappa_4P')\dd z .
+\end{align*}
+For $\nu=0$ only $Y\mathbf{e}$ is nonzero, and $\mathcal{L}[Y\mathbf{e}]=a_1\,Y\mathbf{e}$.
+\end{prop}
+
+The proof is in Appendix~\ref{app:five}. \textbf{[Reference to be confirmed.]} The five numbers depend on the degree $\nu$ and on the radii. They are the same for all $2\nu+1$ harmonics of that degree, so they do not depend on the order $m$. The first one is the scalar formula with the kernel $\kappa_1$.
+
+\paragraph{Step 2. The angle, numerically.} It remains to compute $a_1,\dots,a_5$. For the Coulomb kernel they are known in closed form~\cite{gamba2026coulomb}. We have no such formulas for the relativistic kernel, so we compute the integrals over $z$ numerically. In this variable
 \begin{equation}\label{eq:dist}
-|\bp-\bq|^2=(r_p-r_q)^2+2\,r_pr_q\,\sigma .
+|\bp-\bq|^2=(r_p-r_q)^2+2\,r_pr_q\,(1-z) .
 \end{equation}
-The integrand grows like $\sigma^{-1/2}$ as $\sigma\to0$ if $r_p=r_q$, and it has a sharp but finite peak at $\sigma=0$ if $r_p$ and $r_q$ are close. The difficulty is always at the same end point. We use the tanh--sinh rule~\cite{TakahasiMori1974}, whose nodes accumulate very rapidly at the end points. The same nodes serve all pairs of radii. Near the singularity $\rho=\ep\eq-\bp\cdot\bq-1$ is a difference of nearly equal numbers. We compute it instead from the equivalent formula
+The integrands grow at most like $(1-z)^{-1/2}$ as $z\to1$ if $r_p=r_q$, and they can have a sharp but finite peak near $z=1$ if $r_p$ and $r_q$ are close. The difficulty is always at the same end point. We use the tanh--sinh rule~\cite{TakahasiMori1974}, whose nodes accumulate very rapidly at the end points. The same nodes serve all pairs of radii. In the code we store $1-z$ instead of $z$, because $z$ rounds to $1$ near the singularity. Near the singularity $\rho=\ep\eq-\bp\cdot\bq-1$ is a difference of nearly equal numbers. We compute it instead from the equivalent formula
 \[
 \rho=\frac{|\bp-\bq|^2+|\bp\times\bq|^2}{\ep\eq+\bp\cdot\bq+1},
 \]
@@ -159,9 +190,9 @@ with $|\bp-\bq|^2$ from~\eqref{eq:dist}. Then nothing cancels as $\bp\to\bq$.
 
 \paragraph{Step 3. The second sphere, exactly.} The kernel no longer appears in the angles. For fixed radii, what remains is the integral of a polynomial over $\mathbf{e}$. A quadrature rule on the sphere with enough nodes computes it exactly.
 
-\paragraph{Step 4. The radii, split at a kink.} The integral over $\sigma$ removes the singularity but leaves a kink at $r_p=r_q$. The simplest example is
+\paragraph{Step 4. The radii, split at a kink.} The integral over $z$ removes the singularity but leaves a kink at $r_p=r_q$. The simplest example is
 \[
-\int_0^2\frac{\dd\sigma}{|\bp-\bq|}=\frac{2}{\max(r_p,r_q)} .
+\int_{-1}^1\frac{\dd z}{|\bp-\bq|}=\frac{2}{\max(r_p,r_q)} .
 \]
 This function is continuous, but its slope jumps at $r_p=r_q$. A Gauss rule converges slowly across a kink, so for each $r_p$ we split the integral over $r_q$ there. Let $x_p$ and $x_q$ be the values of $x$ at $r_p$ and $r_q$. We use three Gauss rules.
 \begin{itemize}
@@ -170,9 +201,62 @@ This function is continuous, but its slope jumps at $r_p=r_q$. A Gauss rule conv
 \item For $x_q\in(x_p,\infty)$, we use the Gauss--Laguerre rule in $x_q-x_p$.
 \end{itemize}
 
-\paragraph{The role of the symmetry.} Only the integrals over $\sigma$, $r_p$ and $r_q$ carry a quadrature error. These three numbers do not change when $\bp$ and $\bq$ are rotated together, and they determine the pair $(\bp,\bq)$ up to such a rotation. The rotations form a three-dimensional group, which accounts for the other three dimensions. The symmetry is thus used twice. By the factorization of Section~\ref{sec:rot} it reduces the number of entries to compute, and here it reduces the integral in each entry from six dimensions to three.
+\paragraph{The role of the symmetry.} Only the integrals over $z$, $r_p$ and $r_q$ carry a quadrature error. These three numbers do not change when $\bp$ and $\bq$ are rotated together, and they determine the pair $(\bp,\bq)$ up to such a rotation. The rotations form a three-dimensional group, which accounts for the other three dimensions. The symmetry is thus used twice. By the factorization of Section~\ref{sec:rot} it reduces the number of entries to compute, and here it reduces the integral in each entry from six dimensions to three.
 
 \paragraph{Conservation and accuracy.} The integrand of~\eqref{eq:weak} vanishes at every pair $(\bp,\bq)$ when $\phi$ is $1$, a component of $\bp$ or $\gamma$. Conservation therefore holds for any number of nodes, up to rounding. For the same reason, it does not measure the accuracy of the quadrature, which has to be checked separately.
+
+\appendix
+\section{Proof of Proposition~\ref{prop:five}}\label{app:five}
+
+We use the notation of Step~1. We integrate first over the circle of points $\mathbf{e}'$ at angle $\alpha$ from $\mathbf{e}$, and then over $\alpha$.
+
+\paragraph{The kernel.} The reflection in the plane of $\mathbf{e}$ and $\mathbf{e}'$ leaves $\bp$ and $\bq$ unchanged and maps $\mathbf{h}$ to $-\mathbf{h}$. By the symmetry of $\Phi$, the components that mix $\mathbf{h}$ with this plane are therefore zero. Hence
+\[
+\Phi\mathbf{e}'=\kappa_1\mathbf{e}+\kappa_3\mathbf{n},\qquad
+\Phi\mathbf{t}=\kappa_2\mathbf{e}+\kappa_4\mathbf{n},\qquad
+\Phi\mathbf{h}=\kappa_5\mathbf{h} .
+\]
+
+\paragraph{The harmonic on the circle.} Let $\mathbf{d}$ be the unit vector along $\nabla_SY(\mathbf{e})$, or any unit tangent vector at $\mathbf{e}$ if this gradient is zero. Let $\beta$ be the angle from $\mathbf{d}$ to $\mathbf{n}$ around $\mathbf{e}$, so that
+\[
+\mathbf{n}=\cos\beta\,\mathbf{d}+\sin\beta\,(\mathbf{e}\times\mathbf{d}),\qquad
+\mathbf{h}=-\sin\beta\,\mathbf{d}+\cos\beta\,(\mathbf{e}\times\mathbf{d}) .
+\]
+We expand $Y$ in the harmonics of degree $\nu$ with axis $\mathbf{e}$. Its dependence on $\alpha$ is then given by the Legendre functions, which for orders $0$ and $1$ are proportional to $P(z)$ and $\sin\alpha\,P'(z)$. So $Y(\mathbf{e}')$ is the sum of
+\[
+P(z)\,Y(\mathbf{e}),\qquad B\sin\alpha\,P'(z)\cos\beta,\qquad B=\frac2N\,|\nabla_SY(\mathbf{e})| ,
+\]
+and of terms of frequency two or more in $\beta$. The constants follow from
+\[
+Y(\mathbf{e}')=Y(\mathbf{e})+\alpha\,|\nabla_SY(\mathbf{e})|\cos\beta+O(\alpha^2)\qquad\text{as }\alpha\to0 ,
+\]
+with $P(1)=1$ and $P'(1)=N/2$.
+
+\paragraph{The three fields.} We have $\mathbf{e}'\times\mathbf{t}=\mathbf{h}$ and $\mathbf{e}'\times\mathbf{h}=-\mathbf{t}$. At $\mathbf{e}'$ this gives
+\[
+\nabla_SY=\partial_\alpha Y\,\mathbf{t}+(\sin\alpha)^{-1}\partial_\beta Y\,\mathbf{h},\qquad
+\mathbf{X}=\partial_\alpha Y\,\mathbf{h}-(\sin\alpha)^{-1}\partial_\beta Y\,\mathbf{t} .
+\]
+Therefore
+\begin{align*}
+\Phi\,(Y\mathbf{e}')&=Y\,(\kappa_1\mathbf{e}+\kappa_3\mathbf{n}),\\
+\Phi\,\nabla_SY&=\partial_\alpha Y\,(\kappa_2\mathbf{e}+\kappa_4\mathbf{n})+(\sin\alpha)^{-1}\partial_\beta Y\,\kappa_5\mathbf{h},\\
+\Phi\,\mathbf{X}&=\partial_\alpha Y\,\kappa_5\mathbf{h}-(\sin\alpha)^{-1}\partial_\beta Y\,(\kappa_2\mathbf{e}+\kappa_4\mathbf{n}) .
+\end{align*}
+
+\paragraph{The integrals.} We integrate over $\beta\in[0,2\pi]$. The vector $\mathbf{e}$ is constant on the circle, so its coefficient keeps only the part of $Y$ that does not depend on $\beta$. For this part $\partial_\alpha Y=-\sin\alpha\,P'(z)\,Y(\mathbf{e})$ and $\partial_\beta Y=0$. The vectors $\mathbf{n}$ and $\mathbf{h}$ have frequency one, so their coefficients keep only the part of frequency one. For this part
+\[
+Y=B\sin\alpha\,P'\cos\beta,\qquad
+\partial_\alpha Y=B\,g\cos\beta,\qquad
+(\sin\alpha)^{-1}\partial_\beta Y=-B\,P'\sin\beta ,
+\]
+since $\partial_\alpha(\sin\alpha\,P'(z))=z\,P'-(1-z^2)P''=g$. The integrals of $\cos^2\beta$ and $\sin^2\beta$ are $\pi$, and that of $\sin\beta\cos\beta$ is $0$. The integrals of the three fields over $\beta$ are then
+\begin{align*}
+&2\pi\kappa_1P\,Y(\mathbf{e})\,\mathbf{e}+\pi B\,\kappa_3\sin\alpha\,P'\,\mathbf{d},\\
+&{-2\pi}\kappa_2\sin\alpha\,P'\,Y(\mathbf{e})\,\mathbf{e}+\pi B\,(\kappa_4\,g+\kappa_5P')\,\mathbf{d},\\
+&\pi B\,(\kappa_5\,g+\kappa_4P')\,\mathbf{e}\times\mathbf{d} .
+\end{align*}
+Finally, $\pi B\,\mathbf{d}=\frac{2\pi}{N}\nabla_SY(\mathbf{e})$ and $\pi B\,\mathbf{e}\times\mathbf{d}=\frac{2\pi}{N}\mathbf{X}(\mathbf{e})$. The area element is $\sin\alpha\dd\alpha\dd\beta$, and $\int_0^\pi(\cdot)\sin\alpha\dd\alpha=\int_{-1}^1(\cdot)\dd z$. This gives $a_1,\dots,a_5$. For $\nu=0$ the harmonic $Y$ is constant and $P=1$, so the first line alone remains, without its second term. \qed
 
 \bibliographystyle{plain}
 \bibliography{note}
