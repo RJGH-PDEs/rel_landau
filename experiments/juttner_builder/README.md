@@ -2,6 +2,9 @@
 
 > **Status:** exploratory, 2026-12-21. The fast builder agrees with the all-angles quadrature to ~1e-14. Paper: main text (quadrature check and cost). The paper regenerates what it uses with its own scripts.
 
+> **Update, 2026-12-26:** the times below are those of 2026-12-21. `juttner/layers.py` now sums over the inner radius first, and 768 functions take ~20 s
+> (`experiments/juttner_table/README.md`).
+
 **Answer:** the angular integrals of the relativistic Landau tensor reduce to 1D integrals, as in the Coulomb paper. The tensor is the
 same to ~1e-14, and the build is 20–50 times faster: N = (K+1)(L+1) = 768 now takes 3.5 min in one process (before: about an hour on
 10 cores, and it ran a 16 GB laptop out of memory).

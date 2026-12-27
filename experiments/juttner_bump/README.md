@@ -6,7 +6,7 @@ A Jüttner bulk at rest (90% of the mass, θ = 0.5) and a beam along +z (10%, fo
 that of `../juttner_beams/run.py` with other data; the basis is the Jüttner at rest at the equilibrium temperature θ_eq.
 
 **No relaxation results are saved here.** The first full run (2026-12-21, sizes up to 768 functions, with the old quadrature builder)
-froze the laptop. With the present builder (`juttner/layers.py`) 768 functions take ~3.5 min and ~4 GB for the tensor alone.
+froze the laptop. With the present builder (`juttner/layers.py`) 768 functions took ~3.5 min and ~4 GB for the tensor alone (since 2026-12-26 ~20 s; the dense tensor is still 3.6 GB).
 
 **What it showed.** How well f₀ is resolved (relative error of its projection, L²(1/w); recomputed on 2026-12-22, basis only):
 
