@@ -65,8 +65,8 @@ Weight w = exp(-x)/Z, x = (γ-1)/θ, a probability density.
 
 - Use `scheme='etd'` when the end state is not w (drift, other temperature): the default Lawson stepper does not keep fixed points.
 - `builder='quadrature'` with several workers spawns processes: scripts need an `if __name__ == '__main__':` guard.
-- Cost of the tensor, one process: N = (K+1) L = 768 in ~3.5 min and ~4 GB (dense m = 0); 3D at 32³ functions ~5.5 min and ~2.4 GB.
-  Both times were measured with the old n_x = n + 36; expect about twice as long with the present default.
+- Cost of the tensor, one process, one BLAS thread, default n_x (2026-12-26, inner radius summed first): N = (K+1) L = 24 × 32 = 768 in ~20 s and ~2 GB as
+  the blocks that `full.py` stores (before: ~7 min); the dense m = 0 tensor adds N³ × 8 bytes, 3.6 GB. 3D at 32³ functions: not measured again.
 - Known limits: r^(2l) overflows, largest L = 65, 46, 36 at θ = 0.1, 1, 10; the default n_x = 2n + 40 (n + 36 until 2026-12-22) is too few for θ ≫ 1
   (`paper/audit.md`, F1), and n_c = 121 is checked up to L = 32 only (F9); data must satisfy f/√w ∈ L² (`experiments/juttner_bump/README.md`); very cold runs with
   several species drift by ~5e-10 (stiff rounding).

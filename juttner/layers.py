@@ -16,7 +16,8 @@ singularity at p = q) and a trapezoid rule in the azimuth, which is exact (low t
 radial pairs (r_p, r_q) and the degrees nu, instead of the angles of p and q for every pair of degrees.
 
 The rest is the Coulomb paper's assembly: J = J_p - J_q, J_p in closed form with the Gaunt integrals G0 = int Y_i Y_s Y_r and
-G1 = int Y_s grad_S Y_i . grad_S Y_r; J_q through the coefficients of sigma_j = d_j phi_i F_r on V_nu, W_nu; then the radial sums.
+G1 = int Y_s grad_S Y_i . grad_S Y_r; J_q through the coefficients of sigma_j = d_j phi_i F_r on V_nu, W_nu, X_nu; then the radial sums, first over the inner radius for each outer one
+(experiments/juttner_table/README.md: this order is what makes the build fast).
 Radial nodes and basis are those of juttner/axisym.py (x_p by Gauss-Laguerre, x_q split at x_p). parts() allows a different basis at
 p and at q (two species, juttner/species.py)."""
 import numpy as np
@@ -130,46 +131,67 @@ def parts(Xp, Xq, n_x=None, n_c=121, M=8):
     One basis: T = Jp - Jq (assemble below). Two species (juttner/species.py): Jp is P^{ab} and Jq is R^{ba} of
     (species, eq:ode), a = the species of Xp, b = that of Xq. The radial rule has the heavier species (smaller theta) outside."""
     n, L = Xp.n, Xp.L; n_x = n_x or 2 * n + 40
-    if Xp.theta <= Xq.theta:
-        rp, rq, Wt = pairs(Xp, Xq, n_x)
-    else:
-        rq, rp, Wt = pairs(Xq, Xp, n_x)
+    p_out = Xp.theta <= Xq.theta
+    ro, ri, Wt = pairs(Xp, Xq, n_x) if p_out else pairs(Xq, Xp, n_x)
+    first = np.flatnonzero(np.r_[True, np.diff(ro) != 0]); size = np.diff(np.r_[first, len(ro)])     # the pairs of each outer radius
+    o, m = len(first), size.max(); at = np.arange(m); k = (first[:, None] + np.minimum(at, size[:, None] - 1)).ravel()
+    ro, ri, W = ro[k], ri[k], (Wt[k].reshape(o, m) * (at < size[:, None]))[:, None]    # o outer radii, m inner ones for each (weight 0 where a rule has fewer: paper/audit)
+    rp, rq = (ro, ri) if p_out else (ri, ro)
     N = 2 * L + 2
     vV, vW, wV, wW, xX = (np.concatenate(v, 1) for v in zip(*[layer(rp[j:j + 2 * n_x], rq[j:j + 2 * n_x], N, n_c, M)
                                                            for j in range(0, len(rp), 2 * n_x)]))
     A, B, C, xr = Xp.radial(rp); Aq, Bq, Cq, xrq = Xq.radial(rq)                  # [l, k, pair]
     ls_ = np.arange(L)[:, None, None]
-    dR_p, Rr_p = B + ls_ * C, C                                                     # R', R / r at p (R = A)
-    dR_q, Rr_q = Bq + ls_ * Cq, Cq
-    a_q, b_q = dR_q - Aq * xrq, Cq                                                  # F_r = a Y e + b grad_S Y  (trial gradient / w)
-    AW = A * Wt                                                                     # trial function s at p, with the radial weights
-    del A, B, C, Aq, Bq, Cq
-    ang = Sphere(L, M)
-    pot = {}                                                                         # l_r -> coefficients of L[F_r] on V, W
+    outer = lambda Z: Z[..., ::m].transpose(0, 2, 1)                               # [l, outer, k]
+    inner = lambda Z: np.ascontiguousarray(Z.reshape(L, n, o, m).transpose(0, 2, 1, 3))    # [l, outer, k, inner]
+    at_p, at_q = (outer, inner) if p_out else (inner, outer)
+    A_p, dR_p, Rr_p = at_p(A), at_p(B + ls_ * C), at_p(C)                           # R, R', R / r at p (R = A)
+    dR = Bq + ls_ * Cq
+    a_q, b_q, dR_q, Rr_q = at_q(dR - Aq * xrq), at_q(Cq), at_q(dR), at_q(Cq)       # F_r = a Y e + b grad_S Y  (trial gradient / w); R', R / r
+    del A, B, C, Aq, Bq, Cq, dR
+    ang = Sphere(L, M); coef = {}
+    T = lambda Z: Z.swapaxes(-1, -2)
+    last = lambda X, Y: (X.reshape(o, -1).T @ Y).reshape(n, n, n)                   # the sum over the outer radius: [o, k1, k2], [o, k3] -> [k1, k2, k3]
+    pot = {}                                                                         # l_r -> what J_p needs of L[F_r]
 
     def potential(lr):
+        """L[F_r] = cV V + cW W has the radial part e0 = l cW - (l + 1) cV and the tangential part e1 = cV + cW (l = l_r). With r_q inside:
+        e0 and e1 for each k_r, integrated over r_q. With r_q outside: their factors of a and b, [(e0, e1), (a, b)], at the pairs."""
         if lr not in pot:
-            a, b = a_q[lr], b_q[lr]
-            al, be = (lr * b - a) / (2 * lr + 1), ((lr + 1) * b + a) / (2 * lr + 1)
-            pot[lr] = al * vV[lr] + be * wV[lr], al * vW[lr] + be * wW[lr]
+            vv, vw, wv, ww = (v[lr].reshape(o, 1, m) for v in (vV, vW, wV, wW)); c = 1 / (2 * lr + 1)
+            cVa, cVb = -c * vv + c * wv, lr * c * vv + (lr + 1) * c * wv      # cV = a cVa + b cVb
+            cWa, cWb = -c * vw + c * ww, lr * c * vw + (lr + 1) * c * ww
+            e = ((lr * cWa - (lr + 1) * cVa, lr * cWb - (lr + 1) * cVb), (cVa + cWa, cVb + cWb))
+            pot[lr] = [((a_q[lr] * ea + b_q[lr] * eb) * W).sum(-1) for ea, eb in e] if p_out else e
         return pot[lr]
 
     def raw(li, ls, lr):
-        """J_p and J_q, then the radial sums."""
-        a, b = a_q[lr], b_q[lr]; cV, cW = potential(lr)
-        Cf = ang.fields(li, lr)
+        """J_p and J_q: the angles, the sum over the inner radius, and then the outer one."""
+        if (li, lr) not in coef:
+            coef[li, lr] = ang.fields(li, lr)
         G0 = np.sum(ang.w * ang.Y[li] * ang.Y[ls] * ang.Y[lr])
         G1 = np.sum(ang.w * np.einsum('ei,ei->e', ang.grad[li], ang.grad[lr]) * ang.Y[ls])
-        Tp = dR_p[li][:, None] * (G0 * (lr * cW - (lr + 1) * cV)) + Rr_p[li][:, None] * (G1 * (cV + cW))
-        S = 0
-        for (CV, CW, *CX), FV, FW, twice in zip(Cf, ang.FV, ang.FW, (1, 2)):       # y counts as x
-            S = S + twice * ((CV * FV[ls]) @ vV + (CV * FW[ls]) @ vW + (CW * FV[ls]) @ wV + (CW * FW[ls]) @ wW)
+        S = 0                                                                       # [part of grad phi_i, part of F_r, pair]
+        for (CV, CW, *CX), FV, FW, twice in zip(coef[li, lr], ang.FV, ang.FW, (1, 2)):       # y counts as x
+            up, dn = ls + 1, ls - 1                                                 # Y_s sees only V_(l_s - 1), W_(l_s + 1) and X_(l_s): the degrees of their components
+            S = S + twice * FW[ls, up] * (CV[..., up, None] * vW[up] + CW[..., up, None] * wW[up])
+            if ls:
+                S = S + twice * FV[ls, dn] * (CV[..., dn, None] * vV[dn] + CW[..., dn, None] * wV[dn])
             if CX:
-                S = S + twice * ((CX[0] * ang.FX[ls]) @ xX)
-        Tq = 0
-        for i_, test_part in enumerate((dR_q[li], Rr_q[li])):
-            Tq = Tq + test_part[:, None] * (a * S[i_, 0] + b * S[i_, 1])
-        return (Tp @ AW[ls].T).transpose(0, 2, 1), (Tq @ AW[ls].T).transpose(0, 2, 1)
+                S = S + twice * ang.FX[ls, ls] * CX[0][..., ls, None] * xX[ls]
+        S = S.reshape(2, 2, o, 1, m) * W
+        a, b, tests = a_q[lr], b_q[lr], (dR_q[li], Rr_q[li]); e0, e1 = potential(lr)
+        if p_out:                                                                   # inside: r_q, with k_i (J_q) and k_r
+            Jp = G0 * dR_p[li][:, :, None] * e0[:, None] + G1 * Rr_p[li][:, :, None] * e1[:, None]
+            Jq = sum(t @ T(a * S[u, 0] + b * S[u, 1]) for u, t in enumerate(tests))
+            return tuple(last(J, A_p[ls]).transpose(0, 2, 1) for J in (Jp, Jq))
+        AW = T(A_p[ls] * W)                                                         # inside: r_p, with k_s and k_i (J_p)
+        Jp = sum(last((G0 * e0[v] * dR_p[li] + G1 * e1[v] * Rr_p[li]) @ AW, f) for v, f in enumerate((a, b)))
+        Jq = 0
+        for u, t in enumerate(tests):
+            for v, f in enumerate((a, b)):
+                Jq = Jq + last(t[:, :, None] * (S[u, v] @ T(A_p[ls])), f)
+        return Jp, Jq
 
     return raw
 

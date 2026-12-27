@@ -36,5 +36,9 @@ most 8e-15, and Q differs from the quadrature in all the angles by 8e-15 (n = L 
 | 24 × 32 (768) | 444 s | 30 s | 17 s |
 
 - Most of the gain comes from the order of the radial sums. For each r_p the integral over r_q is done before the factor ψ_s(r_p) is applied.
-  `layers.py` keeps all the pairs (r_p, r_q) until the last product.
+  `layers.py` kept all the pairs (r_p, r_q) until the last product.
 - Keeping only the degrees l_s ± 1 and l_s in J^q saves a further factor of up to 1.8. With the old order of the sums it saved nothing measurable.
+
+**Now in the solver (2026-12-26).** `juttner/layers.py` has since taken both changes, in its own basis V, W, X and also for two species. The table
+above is against the version before (commit 34dc88f); `speed.py` run today compares with the new one. New `layers.py`: 256 functions in 2.2 s
+(before: 16 s), 768 in 19 to 24 s (before: 444 s, extrapolated).
