@@ -32,7 +32,8 @@ and the first draft of session 5, `paper/main.tex`).
   `paper/experiment.py`: its two-beam run (~2 min, 4 processes).
 - `paper/audit.md`: the audit of the mathematics, item by item, with its findings; `paper/audit/run.py` runs its checks (~40 s).
 - `experiments/juttner_*`: exploratory runs, each README with a status line. They run from any folder.
-- `docs/notes/juttner_note/note.tex`: the method note (method, with a one-page section on the quadrature; no numerical results; `note_long.tex` has the longer proofs).
+  `experiments/juttner_table/`: the quadrature as the note describes it, isolated (`table.py` the five numbers, `clear.py` the tensor), checked against `layers.py`.
+- `docs/notes/juttner_note/note.tex`: the method note (method, with a one-page section on the quadrature; no numerical results; `note_long.tex` has the longer proofs; `assembly_detail.tex` is a parked, checked part of the quadrature section).
   The note is shared with Gamba on Overleaf (there `note.tex` is `main.tex`); the master copy is here. `docs/notes/juttner_note/overleaf.sh status|push|pull`:
   after committing a change to the note, `push` sends it when Rodrigo asks; it stops if Overleaf has edits, and then `pull` merges them here. Do not discard a `pull`
   without telling him: the next `push` would overwrite those edits.
