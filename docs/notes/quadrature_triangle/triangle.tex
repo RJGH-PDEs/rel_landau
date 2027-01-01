@@ -1,0 +1,121 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath, amssymb, amsthm, mathtools}
+\usepackage{hyperref}
+\usepackage{cite}
+\newcommand{\bp}{\mathbf{p}}
+\newcommand{\bq}{\mathbf{q}}
+\newcommand{\ep}{\gamma_p}
+\newcommand{\eq}{\gamma_q}
+\newcommand{\dd}{\,\mathrm{d}}
+\newtheorem{lem}{Lemma}
+\title{The quadrature with the triangle\\ \large A draft to compare with the Quadrature section of the note}
+\date{December 31, 2026}
+\begin{document}
+\maketitle
+
+\noindent\emph{Exploratory draft, separate from the note. The notation is that of the note. The solver does not use this route.}
+
+\section{Quadrature}
+
+By the factorization $Q_{isj}=A\,G_{isj}$, only the radial factor $A$ has to be computed. Fix the indices $k$ and $l$ of the three functions. Each entry is an integral over the six components of $\bp$ and $\bq$. There are two difficulties, the number of variables and the kernel, which grows like $1/|\bp-\bq|$ as $\bq\to\bp$. The weak form already compensates the growth of the kernel. We exchange the two momenta to integrate over half of the domain, turn the triangle to remove three variables, and apply Gauss rules to the three that are left.
+
+\paragraph{Step 1. Exchange the momenta.} Both momenta run over the whole space, so we can exchange their names without changing the integral. The weak form is symmetrized in the same way. We average the integrand of $Q_{isj}$ and its exchanged form. The average is symmetric in $\bp$ and $\bq$, so we integrate over $|\bq|<|\bp|$ only and multiply by two. This gives
+\[
+Q_{isj}=\iint_{|\bq|<|\bp|}F_{isj}(\bp,\bq)\dd\bq\dd\bp,\qquad
+F_{isj}=-\frac12\big(\nabla\phi_i(\bp)-\nabla\phi_i(\bq)\big)\cdot\Phi(\bp,\bq)\,\mathbf{D}_{sj}(\bp,\bq),
+\]
+\[
+\mathbf{D}_{sj}=\psi_j(\bq)\nabla\psi_s(\bp)-\psi_s(\bp)\nabla\psi_j(\bq)
++\psi_s(\bq)\nabla\psi_j(\bp)-\psi_j(\bp)\nabla\psi_s(\bq).
+\]
+The line $r_q=r_p$, where a split would otherwise be needed, is now an edge of the domain.
+
+The kernel causes no singularity. Let $d=|\bp-\bq|$ be small. The kernel is of size $1/d$, and the difference of the gradients of $\phi_i$, which is already in the weak form, is of size $d$. Their product is bounded. The exchange adds one more factor. At $\bq=\bp$ the four terms of $\mathbf{D}_{sj}$ cancel in pairs, so $\mathbf{D}_{sj}$ is also of size $d$. The integrand $F_{isj}$ therefore goes to zero like $d$.
+
+This step is not new. For a single function $f$, both differences appear in the classical weak form of the Landau operator~\cite[Eq.~(5)]{carrapatoso2015}, and $\mathbf{D}_{sj}$ is its version for two functions. Hirvijoki and Adams~\cite[Eqs.~(28)--(29)]{hirvijoki2017conservative} exchange the momenta in the same way in a finite element discretization. They also note that the integrand is antisymmetric around the singularity, which therefore does not contribute to the integral.
+
+\paragraph{Step 2. Turn the triangle.} The origin, $\bp$ and $\bq$ are the corners of a triangle. Its shape is given by three numbers, the lengths $r_p=|\bp|$ and $r_q=|\bq|$ and the cosine $z$ of the angle between $\bp$ and $\bq$. The other three variables only turn the triangle in space. The integral over them is known.
+
+\begin{lem}[Turning the triangle]\label{lem:triangle}
+Let $l_i+l_s+l_j$ be even and $|l_s-l_j|\le l_i\le l_s+l_j$. Suppose that, when $\bp$ and $\bq$ are rotated together, the functions $F_{isj}(\bp,\bq)$ change in their orders $m_i,m_s,m_j$ as the product $Y_{l_im_i}Y_{l_sm_s}Y_{l_jm_j}$ does. Then the average of $F_{isj}$ over all rotations of the triangle is
+\[
+\frac{G_{isj}}{\|G\|^2}\,S(r_p,r_q,z),\qquad
+S=\sum_{m_i,m_s,m_j}G_{isj}\,F_{isj}(\bp,\bq),\qquad
+\|G\|^2=\sum_{m_i,m_s,m_j}G_{isj}^2 .
+\]
+The sum $S$ depends only on the shape, so it can be evaluated at any one position of the triangle.
+\end{lem}
+\begin{proof}
+The average does not change when the triangle is turned first. As in the factorization of the tensor, it is therefore a number $c$ times $G_{isj}$, where $c$ depends only on the shape. Multiply by $G_{isj}$ and add over the orders. The average of $S$ is $c\,\|G\|^2$. A rotation acts on the orders of $F$ and of $G$ by the same orthogonal matrices, and it leaves $G$ unchanged. So $S$ does not change when the triangle is turned. It equals its average, and $c=S/\|G\|^2$.
+\end{proof}
+
+The hypothesis holds here. The basis functions rotate as their harmonics, their gradients turn with the triangle, and $\Phi(R\bp,R\bq)=R\,\Phi(\bp,\bq)R^{\top}$ for every rotation $R$. We use the position
+\[
+\bp_0=r_p\,(0,0,1),\qquad \bq_0=r_q\,\big(\sqrt{1-z^2},\,0,\,z\big).
+\]
+The positions of one triangle have total size $4\pi\cdot2\pi=8\pi^2$, where $4\pi$ is for the direction of $\bp$ and $2\pi$ for the angle around it. Three integrals remain,
+\begin{equation}\label{eq:shape}
+A=\frac{8\pi^2}{\|G\|^2}\int_0^\infty\!\!\int_0^{r_p}\!\!\int_{-1}^1 S(r_p,r_q,z)\,r_p^2\,r_q^2\dd z\dd r_q\dd r_p,\qquad
+S=\sum_{m_i,m_s,m_j}G_{isj}\,F_{isj}(\bp_0,\bq_0).
+\end{equation}
+
+\paragraph{Step 3. Gauss rules on the shape.} The integrand is bounded, but it is not smooth at $r_q=r_p$, $z=1$, where it behaves like the distance
+\[
+|\bp-\bq|=\sqrt{(r_p-r_q)^2+2\,r_pr_q\,(1-z)} .
+\]
+This point is a corner of the domain in~\eqref{eq:shape}. We choose variables that place more nodes near it, or that make the distance smooth along an edge.
+\begin{itemize}
+\item \emph{Angle.} We set $1-z=2t^2$ and use the Gauss--Legendre rule in $t\in(0,1)$. At $r_q=r_p$ the distance is then $2r_pt$, which is smooth.
+\item \emph{Larger radius.} Let $x_p$ and $x_q$ be the values of $x$ at $r_p$ and $r_q$. We use the Gauss--Laguerre rule in $x_p$ with weight $x_p^{1/2}e^{-x_p}$.
+\item \emph{Smaller radius.} We set $x_q=x_p\eta^2$ and use the Gauss--Legendre rule in $\eta\in(0,1)$.
+\end{itemize}
+The rules are not exact, unlike those for the massless Boltzmann operator, and the number of nodes has to be checked. Near $\bq=\bp$ we compute $\rho=\ep\eq-\bp\cdot\bq-1$ from the equivalent formula
+\[
+\rho=\frac{|\bp-\bq|^2+|\bp\times\bq|^2}{\ep\eq+\bp\cdot\bq+1},
+\]
+in which nothing cancels.
+
+\paragraph{Conservation.} If $\phi_i$ is $1$, a component of $\bp$ or $\gamma$, then $F_{isj}=0$ at every pair $(\bp,\bq)$. These rows of the tensor vanish for any number of nodes, up to rounding.
+
+\paragraph{Check against the solver.} The solver computes the same tensor by the route of the note, with vector spherical harmonics. Table~\ref{tab:check} compares the two for $K=3$ and $l_{\max}=2$.
+
+\begin{table}[h]
+\centering
+\begin{tabular}{ccc|cc}
+nodes in $x_p$ & nodes in $\eta$ & nodes in $t$ & $\theta=1$ & $\theta=0.05$\\\hline
+24 & 12 & 8  & $3.6\times10^{-5}$ & $1.8\times10^{-5}$\\
+24 & 12 & 16 & $2.0\times10^{-6}$ & $5.7\times10^{-7}$\\
+24 & 24 & 32 & $5.1\times10^{-9}$ & $2.3\times10^{-9}$\\
+48 & 24 & 32 & $1.1\times10^{-9}$ & $2.3\times10^{-9}$
+\end{tabular}
+\caption{Largest difference between the $m=0$ entries of the tensor from~\eqref{eq:shape} and those of the solver, divided by the largest entry. The solver uses $80$ radial and $201$ angular nodes. The temperature is $\theta$.}
+\label{tab:check}
+\end{table}
+
+\section{The same steps in the other operators}
+
+Lemma~\ref{lem:triangle} uses only the symmetry. The kernel decides what comes before it and which rules come after it.
+
+\begin{center}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{p{0.19\textwidth}|p{0.36\textwidth}|p{0.36\textwidth}}
+ & Relativistic Landau & Massless Boltzmann\\\hline
+Exchange & $\bp$ and $\bq$, which leaves half of the domain & momenta before and after the collision, which moves $\omega$ to the test function\\
+Extra integral & none & scattering direction $\omega$, by averages over cones\\
+Triangle & $\bp$, $\bq$, $\bp-\bq$ & $\xi$, $\zeta$, $\eta=\xi+\zeta$\\
+Turn it & Lemma~\ref{lem:triangle}, with $S$ & Lemma~\ref{lem:triangle}, with $S=W$ times radial factors\\
+Three integrals & two radii and one angle & two radii and one angle\\
+Gauss rules & converge & exact
+\end{tabular}
+\end{center}
+
+In Boltzmann the functions are evaluated without gradients, so the radial factors come out of the sum over the orders and leave the function $W$ of that paper. Here the gradients and the matrix $\Phi$ mix the components, so we keep the whole integrand inside the sum. This is the main difference in the step.
+
+For the Coulomb kernel, Steps~1 and~2 use only properties that it shares, namely the symmetry in $\bp$ and $\bq$, the rotations and the growth like $1/|\bp-\bq|$. We checked the lemma and the cancellation numerically for the Coulomb kernel, for degrees up to $3$. The full Coulomb tensor has not been computed this way.
+
+\paragraph{Credit.} Hiemstra, Ke{\ss}ler and Abdelmalik~\cite{hiemstra2026wigner} integrate over the rotations for the classical Boltzmann operator. They also restrict the radial integrals to one side of the line of equal speeds, because their integrand is not analytic there (Sec.~4.3.1). The factorization is due to Hanke and Torrilhon~\cite{hanke2023}. The sources for the cancellation are given in Step~1.
+
+\bibliographystyle{plain}
+\bibliography{../juttner_note/note,refs}
+\end{document}
